@@ -18,9 +18,19 @@ private let m_ccuiOverlay: ref<OptionGridOverlay>;
 public final func InitializeList() -> Void {
     ArrayClear(this.m_ccuiOptions);
     ArrayClear(this.m_ccuiRows);
+    this.m_ccuiHoveredRow = null;
+    // HUD Painter's colors, before any of the mod's widgets are drawn (HudColors.reds).
+    let colors = CCUIHudColors.Get();
+    if IsDefined(colors) {
+        colors.Refresh();
+    }
     wrappedMethod();
     CCUI_Log(s"InitializeList done, \(ArraySize(this.m_ccuiOptions)) grid rows");
     this.CCUI_EnsureUI();
+    let pad = CCUIPadInput.Get();
+    if IsDefined(pad) {
+        pad.Attach(this);
+    }
     // The list was rebuilt; a grid left open would point at a stale option.
     this.CCUI_Close();
 }
@@ -64,10 +74,15 @@ protected cb func OnOptionUpdated(evt: ref<gameuiCharacterCustomizationSystem_On
 }
 
 // While a grid is open, "back" closes it and confirm/randomize are swallowed
-// so a click can't finish character creation or reroll the preset.
+// so a click can't finish character creation or reroll the preset. While its search box has
+// focus, keys only type (Esc leaves the box, see OptionGridOverlay.SwallowWhileTyping).
 @wrapMethod(characterCreationBodyMorphMenu)
 protected cb func OnButtonRelease(evt: ref<inkPointerEvent>) -> Bool {
     if this.CCUI_IsOpen() && !evt.IsHandled() {
+        if this.m_ccuiOverlay.SwallowWhileTyping(evt) {
+            evt.Handle();
+            return true;
+        }
         if evt.IsAction(n"back") {
             this.CCUI_Close();
             evt.Handle();
@@ -110,6 +125,10 @@ public func CCUI_IsOpen() -> Bool {
 public func CCUI_OpenFor(option: wref<CharacterCustomizationOption>) {
     if !IsDefined(option) || !IsDefined(this.m_ccuiOverlay) {
         CCUI_Log("open requested without an option");
+        return;
+    }
+    // Already open for this row (the pad's A and the ▦ click can both arrive).
+    if this.m_ccuiOverlay.IsOpenFor(option.info.uiSlot) {
         return;
     }
     // Prefer the freshest copy tracked for this slot.

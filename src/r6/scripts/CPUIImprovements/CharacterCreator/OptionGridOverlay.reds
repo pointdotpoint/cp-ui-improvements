@@ -1,7 +1,58 @@
 // Grid overlay for one character-creator option (hairstyle, nose, tattoos, ...).
 // Paged grid of every entry; clicking a tile applies it through the menu, the star favorites it.
+// A search box filters the entries by name; a controller moves a focus over the tiles (see the
+// controller section and PadNav.reds).
 module CPUIImprovements.CharacterCreator
 import Codeware.UI.*
+
+// Page number buttons in the footer, at most (gaps included).
+public func CCUI_PagerSlots() -> Int32 = 7
+
+// The page numbers to show (0-based), -1 for a "..." gap: every page when they fit, else the
+// first and last pages and the ones around the current page, always CCUI_PagerSlots() entries.
+public func CCUI_PageSlots(count: Int32, current: Int32) -> array<Int32> {
+    let slots: array<Int32>;
+    let max = CCUI_PagerSlots();
+    let i = 0;
+    if count <= max {
+        while i < count {
+            ArrayPush(slots, i);
+            i += 1;
+        }
+        return slots;
+    }
+    let cur = Max(0, Min(current, count - 1));
+    if cur < max - 3 {
+        // Near the start: 1 2 3 4 5 ... N
+        while i < max - 2 {
+            ArrayPush(slots, i);
+            i += 1;
+        }
+        ArrayPush(slots, -1);
+        ArrayPush(slots, count - 1);
+    } else if cur > count - max + 2 {
+        // Near the end: 1 ... N-4 N-3 N-2 N-1 N
+        ArrayPush(slots, 0);
+        ArrayPush(slots, -1);
+        i = count - (max - 2);
+        while i < count {
+            ArrayPush(slots, i);
+            i += 1;
+        }
+    } else {
+        // In the middle: 1 ... c-1 c c+1 ... N
+        ArrayPush(slots, 0);
+        ArrayPush(slots, -1);
+        i = cur - (max - 5) / 2;
+        while i <= cur + (max - 5) / 2 {
+            ArrayPush(slots, i);
+            i += 1;
+        }
+        ArrayPush(slots, -1);
+        ArrayPush(slots, count - 1);
+    }
+    return slots;
+}
 
 public class OptionGridOverlay extends inkCustomController {
     private let m_menu: wref<characterCreationBodyMorphMenu>;
@@ -13,16 +64,38 @@ public class OptionGridOverlay extends inkCustomController {
     private let m_title: wref<inkText>;
     private let m_info: wref<inkText>;
     private let m_toast: wref<inkHorizontalPanel>;
-    private let m_firstBtn: wref<inkCanvas>;
-    private let m_lastBtn: wref<inkCanvas>;
     private let m_prevBtn: wref<inkCanvas>;
     private let m_nextBtn: wref<inkCanvas>;
+    private let m_pageNumbers: wref<inkHorizontalPanel>;
+    // Page and page count the page numbers were last built for (see UpdatePager).
+    private let m_pagerPage: Int32;
+    private let m_pagerCount: Int32;
     private let m_favBtn: wref<inkCanvas>;
     private let m_toastIcon: wref<inkImage>;
     private let m_toastText: wref<inkText>;
     private let m_tiles: array<wref<inkCanvas>>;
     // Display order: favorites first (in list order), then the rest.
     private let m_order: array<Int32>;
+    // What the pages show: m_order, filtered by the search.
+    private let m_slots: array<Int32>;
+
+    // Search filter (lowercase; empty = everything) and the box it's typed in.
+    private let m_search: String;
+    private let m_searchInput: ref<HubTextInput>;
+    private let m_clearBtn: wref<inkCanvas>;
+    private let m_settingSearchText: Bool;
+    // Set when the box takes focus; the menu holds its own keys off while it's set (see
+    // SwallowWhileTyping). Cleared one event late on Esc, so the Esc that leaves the box
+    // doesn't also close the grid.
+    private let m_typing: Bool;
+
+    // Controller: a tile has the pad's focus (drawn as hovered), by its place on the page.
+    // See PadStart / PadMove.
+    private let m_padActive: Bool;
+    private let m_padIndex: Int32;
+    private let m_padHint: wref<inkText>;
+    // The pointer is on a footer button: A clicks it there, so the pad doesn't apply too.
+    private let m_pointerOnButton: Bool;
 
     private let m_cols: Int32;
     private let m_rows: Int32;
@@ -63,8 +136,8 @@ public class OptionGridOverlay extends inkCustomController {
         let contentW = Cast<Float>(this.m_cols) * this.m_tileW + Cast<Float>(this.m_cols - 1) * this.m_gap;
         let gridH = Cast<Float>(this.m_rows) * (this.m_tileH + this.m_gap);
         let panelW = contentW + 80.0;
-        // Header (~110) + grid + toast line (~60) + footer (~110) + padding (72).
-        let panelH = 110.0 + gridH + 60.0 + 110.0 + 72.0;
+        // Header (140) + grid + toast line (~60) + footer (~86) + padding (72).
+        let panelH = 140.0 + gridH + 60.0 + 86.0 + 72.0;
 
         // Right side, over the option list, below "CUSTOMIZE YOUR LOOK" and above BACK/CONFIRM.
         let panel = new inkCanvas();
@@ -74,6 +147,10 @@ public class OptionGridOverlay extends inkCustomController {
         panel.SetMargin(inkMargin(0.0, 250.0, 110.0, 0.0));
         panel.SetSize(Vector2(panelW, panelH));
         panel.SetInteractive(true);
+        // Mouse wheel pages the grid. The wheel is a relative input; OnAxis too, in case it
+        // arrives as an axis.
+        panel.RegisterToCallback(n"OnRelative", this, n"OnPanelAxis");
+        panel.RegisterToCallback(n"OnAxis", this, n"OnPanelAxis");
         panel.Reparent(root);
 
         let panelBg = new inkRectangle();
@@ -95,31 +172,72 @@ public class OptionGridOverlay extends inkCustomController {
         content.SetMargin(inkMargin(40.0, 36.0, 40.0, 36.0));
         content.Reparent(panel);
 
-        // Header: title + page info
-        let header = new inkHorizontalPanel();
-        header.SetMargin(inkMargin(0.0, 0.0, 0.0, 24.0));
+        // Header: title with the page info below it on the left, the search box on the right.
+        let header = new inkCanvas();
+        header.SetSize(Vector2(contentW, 120.0));
+        header.SetMargin(inkMargin(0.0, 0.0, 0.0, 20.0));
         header.Reparent(content);
 
+        let textW = contentW - 600.0;
         let title = CCUI_MakeText("", 56, n"Semi-Bold", CCUI_Red());
         title.SetLetterCase(textLetterCase.UpperCase);
+        title.SetAnchor(inkEAnchor.TopLeft);
+        title.SetFitToContent(false);
+        title.SetSize(Vector2(textW, 70.0));
+        title.SetOverflowPolicy(textOverflowPolicy.DotsEnd);
         title.Reparent(header);
 
-        let info = CCUI_MakeText("", 32, n"Medium", CCUI_MildRed());
-        info.SetMargin(inkMargin(36.0, 16.0, 0.0, 0.0));
+        let info = CCUI_MakeText("", 28, n"Medium", CCUI_MildRed());
+        info.SetAnchor(inkEAnchor.TopLeft);
+        info.SetMargin(inkMargin(0.0, 76.0, 0.0, 0.0));
+        info.SetFitToContent(false);
+        info.SetSize(Vector2(textW, 40.0));
+        info.SetOverflowPolicy(textOverflowPolicy.DotsEnd);
         info.Reparent(header);
+
+        // Always-visible search box (Codeware's text input). While it has focus, the menu's own
+        // keys are held off (SwallowWhileTyping), so letters only type.
+        let search = new inkHorizontalPanel();
+        search.SetAnchor(inkEAnchor.CenterRight);
+        search.SetAnchorPoint(Vector2(1.0, 0.5));
+        search.Reparent(header);
+        let searchInput = HubTextInput.Create();
+        searchInput.SetName(n"ccuiSearchInput");
+        searchInput.SetDefaultText("SEARCH");
+        searchInput.SetLetterCase(textLetterCase.UpperCase);
+        searchInput.SetMaxLength(40);
+        searchInput.SetWidth(440.0);
+        searchInput.Reparent(search);
+        let searchRoot = searchInput.GetRootWidget();
+        searchRoot.SetHeight(76.0);
+        searchInput.RegisterToCallback(n"OnInput", this, n"OnSearchInput");
+        searchRoot.RegisterToCallback(n"OnRelease", this, n"OnSearchBoxRelease");
+        searchRoot.RegisterToCallback(n"OnInputKey", this, n"OnSearchKey");
+        // X clears the search; hidden without one, keeping its place so the box doesn't move.
+        let clearBtn = this.MakeButton(n"btn_clear", "X", n"OnClearSearchRelease", 76.0);
+        clearBtn.SetMargin(inkMargin(16.0, 0.0, 0.0, 0.0));
+        clearBtn.SetAffectsLayoutWhenHidden(true);
+        clearBtn.SetVisible(false);
+        clearBtn.Reparent(search);
 
         let grid = new inkVerticalPanel();
         grid.SetName(n"grid");
         grid.SetSize(Vector2(contentW, gridH));
         grid.Reparent(content);
 
-        // Toast line: favorite added/removed, fades out on its own.
+        // Toast line: favorite added/removed, fades out on its own. The controller's buttons are
+        // listed at its right while the pad drives the grid.
+        let toastLine = new inkCanvas();
+        toastLine.SetSize(Vector2(contentW, 48.0));
+        toastLine.SetMargin(inkMargin(0.0, 6.0, 0.0, 6.0));
+        toastLine.Reparent(content);
+
         let toast = new inkHorizontalPanel();
         toast.SetName(n"toast");
-        toast.SetSize(Vector2(contentW, 48.0));
-        toast.SetMargin(inkMargin(0.0, 6.0, 0.0, 6.0));
+        toast.SetAnchor(inkEAnchor.CenterLeft);
+        toast.SetAnchorPoint(Vector2(0.0, 0.5));
         toast.SetOpacity(0.0);
-        toast.Reparent(content);
+        toast.Reparent(toastLine);
 
         let toastIcon = new inkImage();
         toastIcon.SetAtlasResource(r"base\\gameplay\\gui\\common\\icons\\atlas_nameplate.inkatlas");
@@ -133,26 +251,36 @@ public class OptionGridOverlay extends inkCustomController {
         toastText.SetVAlign(inkEVerticalAlign.Center);
         toastText.Reparent(toast);
 
-        // Footer: paging + close
-        let footer = new inkHorizontalPanel();
-        footer.SetMargin(inkMargin(0.0, 16.0, 0.0, 0.0));
-        footer.Reparent(content);
+        let padHint = CCUI_MakeText("", 24, n"Medium", CCUI_MildRed());
+        padHint.SetAnchor(inkEAnchor.CenterRight);
+        padHint.SetAnchorPoint(Vector2(1.0, 0.5));
+        padHint.SetVisible(false);
+        padHint.Reparent(toastLine);
 
-        // With more than two pages: FIRST ‹ › LAST; otherwise < PREV / NEXT > (see UpdatePaging).
-        let firstBtn = this.MakeButton("FIRST", n"OnFirstRelease", 190.0);
-        firstBtn.SetAffectsLayoutWhenHidden(false);
-        firstBtn.Reparent(footer);
-        let prevBtn = this.MakeButton("< PREV", n"OnPrevRelease", 200.0);
-        CCUI_AddChevron(prevBtn, true);
-        prevBtn.Reparent(footer);
-        let nextBtn = this.MakeButton("NEXT >", n"OnNextRelease", 200.0);
-        CCUI_AddChevron(nextBtn, false);
-        nextBtn.Reparent(footer);
-        let lastBtn = this.MakeButton("LAST", n"OnLastRelease", 190.0);
-        lastBtn.SetAffectsLayoutWhenHidden(false);
-        lastBtn.Reparent(footer);
+        // Footer: paging (arrows around the page numbers) on the left; favorite star and CLOSE
+        // on the right.
+        let footer = new inkCanvas();
+        footer.SetSize(Vector2(contentW, 76.0));
+        footer.SetMargin(inkMargin(0.0, 10.0, 0.0, 0.0));
+        footer.Reparent(content);
+        let pager = new inkHorizontalPanel();
+        pager.SetAnchor(inkEAnchor.CenterLeft);
+        pager.SetAnchorPoint(Vector2(0.0, 0.5));
+        pager.Reparent(footer);
+        let prevBtn = this.MakeButton(n"btn_prev", "<", n"OnPrevRelease", 76.0);
+        prevBtn.SetMargin(inkMargin(0.0, 0.0, 12.0, 0.0));
+        prevBtn.Reparent(pager);
+        let pageNumbers = new inkHorizontalPanel();
+        pageNumbers.Reparent(pager);
+        let nextBtn = this.MakeButton(n"btn_next", ">", n"OnNextRelease", 76.0);
+        nextBtn.SetMargin(inkMargin(0.0, 0.0, 0.0, 0.0));
+        nextBtn.Reparent(pager);
+        let actions = new inkHorizontalPanel();
+        actions.SetAnchor(inkEAnchor.CenterRight);
+        actions.SetAnchorPoint(Vector2(1.0, 0.5));
+        actions.Reparent(footer);
         // Star: favorite/unfavorite the entry currently applied (see UpdateFavButton).
-        let favBtn = this.MakeButton("", n"OnFavCurrentRelease", 90.0);
+        let favBtn = this.MakeButton(n"btn_fav", "", n"OnFavCurrentRelease", 90.0);
         let favStar = new inkImage();
         favStar.SetName(n"favStar");
         favStar.SetAtlasResource(r"base\\gameplay\\gui\\common\\icons\\atlas_nameplate.inkatlas");
@@ -161,17 +289,24 @@ public class OptionGridOverlay extends inkCustomController {
         favStar.SetAnchorPoint(Vector2(0.5, 0.5));
         favStar.SetSize(Vector2(44.0, 44.0));
         favStar.Reparent(favBtn);
-        favBtn.Reparent(footer);
-        this.MakeButton("CLOSE", n"OnCloseRelease", 220.0).Reparent(footer);
+        favBtn.Reparent(actions);
+        let closeBtn = this.MakeButton(n"btn_close", "CLOSE", n"OnCloseRelease", 220.0);
+        closeBtn.SetMargin(inkMargin(0.0, 0.0, 0.0, 0.0));
+        closeBtn.Reparent(actions);
+
         this.m_favBtn = favBtn;
-        this.m_firstBtn = firstBtn;
-        this.m_lastBtn = lastBtn;
         this.m_prevBtn = prevBtn;
         this.m_nextBtn = nextBtn;
+        this.m_pageNumbers = pageNumbers;
+        this.m_pagerPage = -1;
+        this.m_pagerCount = -1;
+        this.m_padHint = padHint;
 
         this.m_grid = grid;
         this.m_title = title;
         this.m_info = info;
+        this.m_searchInput = searchInput;
+        this.m_clearBtn = clearBtn;
         this.m_toast = toast;
         this.m_toastIcon = toastIcon;
         this.m_toastText = toastText;
@@ -185,6 +320,11 @@ public class OptionGridOverlay extends inkCustomController {
         return IsDefined(this.GetRootWidget()) && this.GetRootWidget().IsVisible();
     }
 
+    // The option the grid shows, while it's open.
+    public func IsOpenFor(slot: CName) -> Bool {
+        return this.IsOpen() && IsDefined(this.m_option) && Equals(this.m_option.info.uiSlot, slot);
+    }
+
     public func Open(option: wref<CharacterCustomizationOption>) {
         this.m_option = option;
         let count = this.GetCount();
@@ -195,13 +335,20 @@ public class OptionGridOverlay extends inkCustomController {
         this.m_title.SetText(CCUI_Title(option.info));
         this.m_toast.StopAllAnimations();
         this.m_toast.SetOpacity(0.0);
+        this.m_hovered = -1;
+        this.m_pointerOnButton = false;
+        // A search is for one row: another row starts unfiltered.
+        this.SetSearchText("");
         this.BuildOrder();
-        this.m_page = Max(0, this.DisplayPos(this.GetCurrent())) / this.PageSize();
+        this.m_page = Min(Max(0, this.DisplayPos(this.GetCurrent())) / this.PageSize(), this.PageCount() - 1);
         this.Rebuild();
         this.GetRootWidget().SetVisible(true);
     }
 
     public func Close() {
+        this.BlurSearch();
+        this.m_typing = false;
+        this.PadStop();
         this.GetRootWidget().SetVisible(false);
         this.m_hovered = -1;
     }
@@ -235,10 +382,11 @@ public class OptionGridOverlay extends inkCustomController {
     }
 
     private func PageCount() -> Int32 {
-        let count = this.GetCount();
+        let count = ArraySize(this.m_slots);
         return count <= 0 ? 1 : (count - 1) / this.PageSize() + 1;
     }
 
+    // Favorites first, then the rest; then the search filter (see FilterSlots).
     private func BuildOrder() {
         ArrayClear(this.m_order);
         let info = this.GetInfo();
@@ -257,10 +405,23 @@ public class OptionGridOverlay extends inkCustomController {
         for index in rest {
             ArrayPush(this.m_order, index);
         }
+        this.FilterSlots();
+    }
+
+    // Keeps the entries whose display or internal name contains the search text
+    // (case-insensitive), in display order.
+    private func FilterSlots() {
+        ArrayClear(this.m_slots);
+        let info = this.GetInfo();
+        for index in this.m_order {
+            if StrLen(this.m_search) == 0 || CCUI_MatchesSearch(info, index, this.m_search) {
+                ArrayPush(this.m_slots, index);
+            }
+        }
     }
 
     private func DisplayPos(index: Int32) -> Int32 {
-        return ArrayFindFirst(this.m_order, index);
+        return ArrayFindFirst(this.m_slots, index);
     }
 
     private func IsFavorite(index: Int32) -> Bool {
@@ -270,15 +431,81 @@ public class OptionGridOverlay extends inkCustomController {
             && favs.Has(CCUI_FavoriteKey(info, index));
     }
 
+    // ---- search ----
+
+    public func IsSearchFocused() -> Bool {
+        return IsDefined(this.m_searchInput) && this.m_searchInput.IsFocused();
+    }
+
+    public func FocusSearch() {
+        if IsDefined(this.m_searchInput) && !this.m_searchInput.IsFocused() && IsDefined(this.m_menu) {
+            this.m_menu.RequestSetFocus(this.m_searchInput.GetRootWidget());
+        }
+        this.m_typing = true;
+        this.PadStop();
+    }
+
+    public func BlurSearch() {
+        if this.IsSearchFocused() && IsDefined(this.m_menu) {
+            this.m_menu.RequestSetFocus(null);
+        }
+    }
+
+    // From the menu's OnButtonRelease while the grid is open: true when the event is keyboard
+    // input for the box, which the menu must not act on (letters, Esc). A click outside the box
+    // leaves it and then works as usual.
+    public func SwallowWhileTyping(evt: ref<inkPointerEvent>) -> Bool {
+        if !this.m_typing {
+            return false;
+        }
+        if evt.IsAction(n"click") {
+            if !CCUI_IsInside(evt.GetTarget(), this.m_searchInput.GetRootWidget()) {
+                this.BlurSearch();
+                this.m_typing = false;
+            }
+            return false;
+        }
+        if evt.IsAction(n"back") {
+            // Esc leaves the box (and keeps the filter); it doesn't close the grid.
+            this.BlurSearch();
+            this.m_typing = false;
+            return true;
+        }
+        if !this.IsSearchFocused() {
+            // The box lost focus some other way.
+            this.m_typing = false;
+            return false;
+        }
+        return true;
+    }
+
+    // Sets the box's text without filtering again from its change callback.
+    private func SetSearchText(text: String) {
+        this.m_search = StrLower(CCUI_Trim(text));
+        if IsDefined(this.m_searchInput) && NotEquals(this.m_searchInput.GetText(), text) {
+            this.m_settingSearchText = true;
+            this.m_searchInput.SetText(text);
+            this.m_settingSearchText = false;
+        }
+    }
+
+    // Filter the grid (empty text shows everything), from the first page.
+    private func SetSearch(text: String) {
+        this.m_search = StrLower(CCUI_Trim(text));
+        this.m_hovered = -1;
+        this.FilterSlots();
+        this.m_page = 0;
+        this.Rebuild();
+    }
+
     // ---- building ----
 
     private func Rebuild() {
         this.m_grid.RemoveAllChildren();
         ArrayClear(this.m_tiles);
 
-        let count = this.GetCount();
         let first = this.m_page * this.PageSize();
-        let last = Min(first + this.PageSize(), count);
+        let last = Min(first + this.PageSize(), ArraySize(this.m_slots));
 
         let row: ref<inkHorizontalPanel>;
         let i = first;
@@ -288,13 +515,19 @@ public class OptionGridOverlay extends inkCustomController {
                 row.SetMargin(inkMargin(0.0, 0.0, 0.0, this.m_gap));
                 row.Reparent(this.m_grid);
             }
-            let index = this.m_order[i];
-            let tile = this.MakeTile(index);
+            let tile = this.MakeTile(this.m_slots[i]);
             tile.Reparent(row);
             ArrayPush(this.m_tiles, tile);
             i += 1;
         }
 
+        if ArraySize(this.m_slots) == 0 && StrLen(this.m_search) > 0 {
+            let none = CCUI_MakeText(s"No matches for \"\(this.m_search)\"", 36, n"Medium", CCUI_MildRed());
+            none.SetMargin(inkMargin(8.0, 20.0, 0.0, 0.0));
+            none.Reparent(this.m_grid);
+        }
+
+        this.PadApply();
         this.RestyleTiles();
         this.UpdateInfo();
     }
@@ -404,6 +637,10 @@ public class OptionGridOverlay extends inkCustomController {
                 bar.SetOpacity(1.0);
                 label.SetTintColor(CCUI_Blue());
                 sub.SetTintColor(CCUI_MildBlue());
+                // The pad's focus on the applied entry: a brighter frame.
+                if hovered && this.m_padActive {
+                    CCUI_SetTint(frame, CCUI_ActiveRed());
+                }
             } else if hovered {
                 bg.SetTintColor(CCUI_HoverRed());
                 bg.SetOpacity(0.9);
@@ -431,7 +668,7 @@ public class OptionGridOverlay extends inkCustomController {
         this.m_toastIcon.SetTintColor(color);
         this.m_toastIcon.SetOpacity(added ? 1.0 : 0.5);
         this.m_toastText.SetTintColor(color);
-        this.m_toastText.SetText(CCUI_Ellipsize((added ? "Added to favorites: " : "Removed from favorites: ") + name, 70));
+        this.m_toastText.SetText(CCUI_Ellipsize((added ? "Added to favorites: " : "Removed from favorites: ") + name, 52));
 
         // Restart: visible now, hold, then fade out.
         this.m_toast.StopAllAnimations();
@@ -450,9 +687,38 @@ public class OptionGridOverlay extends inkCustomController {
         let favs = OptionFavorites.Get();
         let info = this.GetInfo();
         let favCount = IsDefined(favs) && IsDefined(info) ? favs.CountFor(info.uiSlot) : 0;
-        this.m_info.SetText(s"\(this.GetCount()) options  ·  \(favCount) fav  ·  page \(this.m_page + 1)/\(this.PageCount())  ·  current #\(this.GetCurrent())");
-        this.UpdatePaging();
+        // With a search: "matches of total".
+        let count = StrLen(this.m_search) > 0 ? s"\(ArraySize(this.m_slots)) of \(this.GetCount())" : s"\(this.GetCount())";
+        this.m_info.SetText(s"\(count) options  ·  \(favCount) fav  ·  page \(this.m_page + 1)/\(this.PageCount())  ·  current #\(this.GetCurrent())");
+        this.m_clearBtn.SetVisible(StrLen(this.m_search) > 0);
+        this.UpdatePager();
         this.UpdateFavButton();
+    }
+
+    // The page number buttons: the current page cyan, like the applied entry; a "..." for pages
+    // left out. Rebuilt only when the page or the number of pages changed.
+    private func UpdatePager() {
+        let count = this.PageCount();
+        if count == this.m_pagerCount && this.m_page == this.m_pagerPage {
+            return;
+        }
+        this.m_pagerCount = count;
+        this.m_pagerPage = this.m_page;
+        // A removed button under the pointer gets no hover-out; one still there hovers again.
+        this.m_pointerOnButton = false;
+        this.m_pageNumbers.RemoveAllChildren();
+        for page in CCUI_PageSlots(count, this.m_page) {
+            if page < 0 {
+                let gap = CCUI_MakeText("...", 34, n"Semi-Bold", CCUI_MildRed());
+                gap.SetVAlign(inkEVerticalAlign.Center);
+                gap.SetMargin(inkMargin(4.0, 0.0, 16.0, 0.0));
+                gap.Reparent(this.m_pageNumbers);
+            } else {
+                let btn = this.MakeButton(StringToName(s"ccui_page_\(page)"), s"\(page + 1)", n"OnPageNumberRelease", 64.0);
+                btn.SetMargin(inkMargin(0.0, 0.0, 12.0, 0.0));
+                btn.Reparent(this.m_pageNumbers);
+            }
+        }
     }
 
     private func UpdateFavButton() {
@@ -467,7 +733,7 @@ public class OptionGridOverlay extends inkCustomController {
         star.SetOpacity(fav ? 1.0 : 0.6);
     }
 
-    // Shared by the tile stars and the footer star.
+    // Shared by the tile stars, the footer star and the pad's Y.
     private func ToggleFavorite(index: Int32) {
         let info = this.GetInfo();
         let favs = OptionFavorites.Get();
@@ -487,28 +753,16 @@ public class OptionGridOverlay extends inkCustomController {
         this.Rebuild();
     }
 
-    private func UpdatePaging() {
-        let many = this.PageCount() > 2;
-        this.m_firstBtn.SetVisible(many);
-        this.m_lastBtn.SetVisible(many);
-        // The UI font has no ‹ › glyphs, so the compact buttons show drawn chevrons instead.
-        for btn in [this.m_prevBtn, this.m_nextBtn] {
-            btn.GetWidget(n"label").SetVisible(!many);
-            btn.GetWidget(n"chevron").SetVisible(many);
-        }
-    }
-
-    private func MakeButton(text: String, callback: CName, width: Float) -> ref<inkCanvas> {
+    private func MakeButton(name: CName, text: String, callback: CName, width: Float) -> ref<inkCanvas> {
         let btn = new inkCanvas();
-        btn.SetSize(Vector2(width, 80.0));
+        btn.SetName(name);
+        btn.SetSize(Vector2(width, 76.0));
         btn.SetMargin(inkMargin(0.0, 0.0, 20.0, 0.0));
         btn.SetInteractive(true);
 
         let bg = new inkRectangle();
         bg.SetName(n"bg");
         bg.SetAnchor(inkEAnchor.Fill);
-        bg.SetTintColor(CCUI_DarkRed());
-        bg.SetOpacity(0.8);
         bg.Reparent(btn);
 
         let frame = CCUI_AddFrame(btn, CCUI_Red(), 2.0, 0.8);
@@ -523,7 +777,185 @@ public class OptionGridOverlay extends inkCustomController {
         btn.RegisterToCallback(n"OnRelease", this, callback);
         btn.RegisterToCallback(n"OnHoverOver", this, n"OnButtonHoverOver");
         btn.RegisterToCallback(n"OnHoverOut", this, n"OnButtonHoverOut");
+        this.StyleButton(btn, false);
         return btn;
+    }
+
+    // The current page's number is drawn cyan, like the applied entry.
+    private func StyleButton(btn: wref<inkCanvas>, hovered: Bool) {
+        if !IsDefined(btn) {
+            return;
+        }
+        let active = CCUI_IndexFromName(btn, "ccui_page_") == this.m_page;
+        let bg = btn.GetWidget(n"bg");
+        let frame = btn.GetWidget(n"frame");
+        let label = btn.GetWidget(n"label");
+        if active {
+            bg.SetTintColor(CCUI_FaintBlue());
+            bg.SetOpacity(0.9);
+            CCUI_SetTint(frame, CCUI_Blue());
+            frame.SetOpacity(1.0);
+            label.SetTintColor(CCUI_Blue());
+        } else {
+            bg.SetTintColor(hovered ? CCUI_HoverRed() : CCUI_DarkRed());
+            bg.SetOpacity(0.8);
+            CCUI_SetTint(frame, CCUI_Red());
+            frame.SetOpacity(hovered ? 1.0 : 0.8);
+            label.SetTintColor(hovered ? CCUI_ActiveRed() : CCUI_Red());
+        }
+    }
+
+    // Wraps around at either end.
+    private func ChangePage(page: Int32) {
+        let count = this.PageCount();
+        let wrapped = page < 0 ? count - 1 : (page >= count ? 0 : page);
+        if wrapped != this.m_page {
+            this.m_page = wrapped;
+            if !this.m_padActive {
+                this.m_hovered = -1;
+            }
+            this.Rebuild();
+        }
+    }
+
+    // ---- controller ----
+    // The pad moves a focus over the tiles (drawn as hovered): D-pad moves (left / right in
+    // reading order, past the first or last tile or row to the previous or next page), A applies,
+    // LB / RB page, Y favorites. B closes through the menu's own "back" (MenuHooks.reds). The
+    // first D-pad press only shows the focus, on the applied entry. While the focus is shown, a
+    // pointer click on a tile is ignored (A applies the focus instead, and the pointer's hover
+    // moves the focus); a mouse press ends it.
+
+    public func IsPadActive() -> Bool = this.m_padActive
+
+    public func PadStart() {
+        if this.m_padActive || !this.IsOpen() || this.IsSearchFocused() {
+            return;
+        }
+        this.m_padActive = true;
+        this.PadFocusCurrent();
+    }
+
+    public func PadStop() {
+        if !this.m_padActive {
+            return;
+        }
+        this.m_padActive = false;
+        this.m_hovered = -1;
+        this.m_padHint.SetVisible(false);
+        this.RestyleTiles();
+    }
+
+    // The focus on the entry applied now if it's on the page, else the first tile.
+    private func PadFocusCurrent() {
+        this.m_padIndex = 0;
+        let current = this.GetCurrent();
+        let i = 0;
+        while i < ArraySize(this.m_tiles) {
+            if CCUI_TileIndex(this.m_tiles[i]) == current {
+                this.m_padIndex = i;
+            }
+            i += 1;
+        }
+        this.PadApply();
+        this.RestyleTiles();
+    }
+
+    // Shows the focus (after a move or a rebuild), clamped to the tiles there are.
+    private func PadApply() {
+        if !this.m_padActive {
+            return;
+        }
+        this.m_hovered = -1;
+        if ArraySize(this.m_tiles) > 0 {
+            this.m_padIndex = Clamp(this.m_padIndex, 0, ArraySize(this.m_tiles) - 1);
+            this.m_hovered = CCUI_TileIndex(this.m_tiles[this.m_padIndex]);
+        }
+        this.m_padHint.SetText("A apply  ·  B close  ·  LB/RB page  ·  Y fav");
+        this.m_padHint.SetVisible(true);
+    }
+
+    // A controller button (CCUI_Pad* in PadNav.reds) while the grid is open.
+    public func PadHandle(button: Int32) {
+        if this.IsSearchFocused() {
+            return;
+        }
+        if button == CCUI_PadPrior() {
+            this.PadTurnPage(-1);
+        } else if button == CCUI_PadNext() {
+            this.PadTurnPage(1);
+        } else if button == CCUI_PadMark() {
+            // Y on the focus, or on the tile under the pointer.
+            if this.m_hovered >= 0 {
+                this.ToggleFavorite(this.m_hovered);
+            }
+        } else if button == CCUI_PadSelect() {
+            if this.m_padActive && !this.m_pointerOnButton && this.m_hovered >= 0 && IsDefined(this.m_menu) {
+                this.m_menu.CCUI_Apply(this.m_hovered);
+            }
+        } else if !this.m_padActive {
+            this.PadStart();
+        } else if button == CCUI_PadUp() {
+            this.PadMove(0, -1);
+        } else if button == CCUI_PadDown() {
+            this.PadMove(0, 1);
+        } else if button == CCUI_PadLeft() {
+            this.PadMove(-1, 0);
+        } else if button == CCUI_PadRight() {
+            this.PadMove(1, 0);
+        }
+    }
+
+    public func PadMove(dx: Int32, dy: Int32) {
+        let cols = this.m_cols;
+        let count = ArraySize(this.m_tiles);
+        if count == 0 {
+            return;
+        }
+        let idx = Clamp(this.m_padIndex, 0, count - 1);
+        let row = idx / cols;
+        let col = idx % cols;
+        let lastRow = (count - 1) / cols;
+        let pages = this.PageCount();
+        // Left / right in reading order: past the page's first or last tile to the previous or
+        // next page's last or first tile.
+        if dx < 0 {
+            if idx > 0 {
+                idx -= 1;
+            } else if pages > 1 {
+                this.PadTurnPage(-1);
+                idx = ArraySize(this.m_tiles) - 1;
+            }
+        } else if dx > 0 {
+            if idx + 1 < count {
+                idx += 1;
+            } else if pages > 1 {
+                this.PadTurnPage(1);
+                idx = 0;
+            }
+        } else if dy < 0 {
+            if row > 0 {
+                idx -= cols;
+            } else if pages > 1 {
+                this.PadTurnPage(-1);
+                idx = ((ArraySize(this.m_tiles) - 1) / cols) * cols + col;
+            }
+        } else if dy > 0 {
+            if row < lastRow {
+                idx = Min(idx + cols, count - 1);
+            } else if pages > 1 {
+                this.PadTurnPage(1);
+                idx = col;
+            }
+        }
+        this.m_padIndex = idx;
+        this.PadApply();
+        this.RestyleTiles();
+    }
+
+    // LB/RB, or moving past an edge.
+    public func PadTurnPage(delta: Int32) {
+        this.ChangePage(this.m_page + delta);
     }
 
     // ---- callbacks ----
@@ -532,7 +964,8 @@ public class OptionGridOverlay extends inkCustomController {
         if Equals(e.GetTarget().GetName(), n"star") {
             return false;
         }
-        if e.IsAction(n"click") {
+        // With the pad's focus shown, A applies the focus (PadHandle); the pointer's tile doesn't.
+        if e.IsAction(n"click") && !this.m_padActive {
             let index = CCUI_TileIndex(e.GetCurrentTarget());
             CCUI_Log(s"click tile #\(index)");
             if index >= 0 && IsDefined(this.m_menu) {
@@ -544,7 +977,7 @@ public class OptionGridOverlay extends inkCustomController {
     }
 
     protected cb func OnStarRelease(e: ref<inkPointerEvent>) -> Bool {
-        if e.IsAction(n"click") {
+        if e.IsAction(n"click") && !this.m_padActive {
             this.ToggleFavorite(CCUI_TileIndex(e.GetCurrentTarget().GetParentWidget()));
         }
         e.Handle();
@@ -570,14 +1003,24 @@ public class OptionGridOverlay extends inkCustomController {
         return false;
     }
 
+    // While the pad's focus is shown, the pointer (e.g. the stick's cursor) moves it; A then
+    // applies the tile under it.
     protected cb func OnTileHoverOver(e: ref<inkPointerEvent>) -> Bool {
-        this.m_hovered = CCUI_TileIndex(e.GetCurrentTarget());
+        if this.m_padActive {
+            let pos = ArrayFindFirst(this.m_tiles, e.GetCurrentTarget() as inkCanvas);
+            if pos >= 0 {
+                this.m_padIndex = pos;
+                this.PadApply();
+            }
+        } else {
+            this.m_hovered = CCUI_TileIndex(e.GetCurrentTarget());
+        }
         this.RestyleTiles();
         return false;
     }
 
     protected cb func OnTileHoverOut(e: ref<inkPointerEvent>) -> Bool {
-        if this.m_hovered == CCUI_TileIndex(e.GetCurrentTarget()) {
+        if !this.m_padActive && this.m_hovered == CCUI_TileIndex(e.GetCurrentTarget()) {
             this.m_hovered = -1;
             this.RestyleTiles();
         }
@@ -585,55 +1028,35 @@ public class OptionGridOverlay extends inkCustomController {
     }
 
     protected cb func OnButtonHoverOver(e: ref<inkPointerEvent>) -> Bool {
-        let btn = e.GetCurrentTarget() as inkCompoundWidget;
-        btn.GetWidget(n"bg").SetTintColor(CCUI_HoverRed());
-        btn.GetWidget(n"frame").SetOpacity(1.0);
-        btn.GetWidget(n"label").SetTintColor(CCUI_ActiveRed());
-        let chevron = btn.GetWidget(n"chevron");
-        if IsDefined(chevron) {
-            CCUI_SetTint(chevron, CCUI_ActiveRed());
-        }
+        this.m_pointerOnButton = true;
+        this.StyleButton(e.GetCurrentTarget() as inkCanvas, true);
         return false;
     }
 
     protected cb func OnButtonHoverOut(e: ref<inkPointerEvent>) -> Bool {
-        let btn = e.GetCurrentTarget() as inkCompoundWidget;
-        btn.GetWidget(n"bg").SetTintColor(CCUI_DarkRed());
-        btn.GetWidget(n"frame").SetOpacity(0.8);
-        btn.GetWidget(n"label").SetTintColor(CCUI_Red());
-        let chevron = btn.GetWidget(n"chevron");
-        if IsDefined(chevron) {
-            CCUI_SetTint(chevron, CCUI_Red());
+        this.m_pointerOnButton = false;
+        this.StyleButton(e.GetCurrentTarget() as inkCanvas, false);
+        return false;
+    }
+
+    // Mouse wheel pages the grid: up is the previous page.
+    protected cb func OnPanelAxis(e: ref<inkPointerEvent>) -> Bool {
+        if e.IsAction(n"mouse_wheel") {
+            let axis = e.GetAxisData();
+            if axis > 0.0 {
+                this.ChangePage(this.m_page - 1);
+            } else if axis < 0.0 {
+                this.ChangePage(this.m_page + 1);
+            }
+            e.Handle();
+            return true;
         }
         return false;
     }
 
-    protected cb func OnFirstRelease(e: ref<inkPointerEvent>) -> Bool {
-        if e.IsAction(n"click") && this.m_page != 0 {
-            this.m_page = 0;
-            this.m_hovered = -1;
-            this.Rebuild();
-        }
-        e.Handle();
-        return true;
-    }
-
-    protected cb func OnLastRelease(e: ref<inkPointerEvent>) -> Bool {
-        let last = this.PageCount() - 1;
-        if e.IsAction(n"click") && this.m_page != last {
-            this.m_page = last;
-            this.m_hovered = -1;
-            this.Rebuild();
-        }
-        e.Handle();
-        return true;
-    }
-
     protected cb func OnPrevRelease(e: ref<inkPointerEvent>) -> Bool {
         if e.IsAction(n"click") {
-            this.m_page = this.m_page > 0 ? this.m_page - 1 : this.PageCount() - 1;
-            this.m_hovered = -1;
-            this.Rebuild();
+            this.ChangePage(this.m_page - 1);
         }
         e.Handle();
         return true;
@@ -641,9 +1064,18 @@ public class OptionGridOverlay extends inkCustomController {
 
     protected cb func OnNextRelease(e: ref<inkPointerEvent>) -> Bool {
         if e.IsAction(n"click") {
-            this.m_page = this.m_page < this.PageCount() - 1 ? this.m_page + 1 : 0;
-            this.m_hovered = -1;
-            this.Rebuild();
+            this.ChangePage(this.m_page + 1);
+        }
+        e.Handle();
+        return true;
+    }
+
+    protected cb func OnPageNumberRelease(e: ref<inkPointerEvent>) -> Bool {
+        if e.IsAction(n"click") {
+            let page = CCUI_IndexFromName(e.GetCurrentTarget(), "ccui_page_");
+            if page >= 0 {
+                this.ChangePage(page);
+            }
         }
         e.Handle();
         return true;
@@ -661,143 +1093,75 @@ public class OptionGridOverlay extends inkCustomController {
         e.Handle();
         return true;
     }
+
+    // A click on the box gives it focus.
+    protected cb func OnSearchBoxRelease(e: ref<inkPointerEvent>) -> Bool {
+        if e.IsAction(n"click") {
+            this.FocusSearch();
+            e.Handle();
+            return true;
+        }
+        return false;
+    }
+
+    // Typed text changed: filter as you type.
+    protected cb func OnSearchInput(widget: wref<inkWidget>) -> Bool {
+        if this.m_settingSearchText || !IsDefined(this.m_searchInput) {
+            return false;
+        }
+        let text = this.m_searchInput.GetText();
+        if NotEquals(StrLower(CCUI_Trim(text)), this.m_search) {
+            this.SetSearch(text);
+        }
+        return true;
+    }
+
+    // Enter or Esc leaves the box (the filter stays). Esc's "back" is also swallowed by
+    // SwallowWhileTyping, which clears m_typing, so it doesn't close the grid.
+    protected cb func OnSearchKey(event: ref<inkKeyInputEvent>) -> Bool {
+        if Equals(event.GetAction(), EInputAction.IACT_Release) {
+            let key = event.GetKey();
+            if Equals(key, EInputKey.IK_Enter) {
+                this.BlurSearch();
+                this.m_typing = false;
+            } else if Equals(key, EInputKey.IK_Escape) {
+                this.BlurSearch();
+            }
+        }
+        return false;
+    }
+
+    protected cb func OnClearSearchRelease(e: ref<inkPointerEvent>) -> Bool {
+        if e.IsAction(n"click") {
+            this.SetSearchText("");
+            this.SetSearch("");
+        }
+        e.Handle();
+        return true;
+    }
 }
 
 // ---- helpers ----
 
 // Tiles are named "grid_tile_<index>".
 public func CCUI_TileIndex(widget: wref<inkWidget>) -> Int32 {
-    if !IsDefined(widget) {
-        return -1;
+    return CCUI_IndexFromName(widget, "grid_tile_");
+}
+
+// The search matches the entry's display name or its internal name, case-insensitive.
+public func CCUI_MatchesSearch(info: ref<gameuiCharacterCustomizationInfo>, index: Int32, search: String) -> Bool {
+    return StrFindFirst(StrLower(CCUI_EntryLabel(info, index)), search) >= 0
+        || StrFindFirst(StrLower(NameToString(CCUI_EntryName(info, index))), search) >= 0;
+}
+
+public func CCUI_Trim(text: String) -> String {
+    let start = 0;
+    let end = StrLen(text);
+    while start < end && Equals(StrMid(text, start, 1), " ") {
+        start += 1;
     }
-    let name = NameToString(widget.GetName());
-    if !StrBeginsWith(name, "grid_tile_") {
-        return -1;
+    while end > start && Equals(StrMid(text, end - 1, 1), " ") {
+        end -= 1;
     }
-    return StringToInt(StrAfterFirst(name, "grid_tile_"), -1);
-}
-
-// A single chevron (‹ or ›) drawn as two rotated bars, named "chevron", hidden until UpdatePaging shows it.
-public func CCUI_AddChevron(parent: ref<inkCompoundWidget>, pointLeft: Bool) {
-    let w = 30.0;
-    let h = 40.0;
-    let reach = 13.0;      // horizontal distance from the tip to the arm ends
-    let thickness = 4.0;
-    let armLength = reach * 1.4142 + thickness / 2.0;
-
-    let chevron = new inkCanvas();
-    chevron.SetName(n"chevron");
-    chevron.SetAnchor(inkEAnchor.Centered);
-    chevron.SetAnchorPoint(Vector2(0.5, 0.5));
-    chevron.SetSize(Vector2(w, h));
-    chevron.SetVisible(false);
-
-    let tipX = pointLeft ? (w - reach) / 2.0 : (w + reach) / 2.0;
-    let armX = pointLeft ? tipX + reach / 2.0 : tipX - reach / 2.0;
-    let midY = h / 2.0;
-    // Screen y grows downward and positive rotation is clockwise, so for ‹ the upper arm
-    // ("/") is rotated -45° and the lower arm ("\") +45°; › mirrors that.
-    let upperAngle = pointLeft ? -45.0 : 45.0;
-
-    let upper = new inkRectangle();
-    upper.SetAnchor(inkEAnchor.TopLeft);
-    upper.SetAnchorPoint(Vector2(0.5, 0.5));
-    upper.SetSize(Vector2(armLength, thickness));
-    upper.SetMargin(inkMargin(armX, midY - reach / 2.0, 0.0, 0.0));
-    upper.SetRotation(upperAngle);
-    upper.Reparent(chevron);
-
-    let lower = new inkRectangle();
-    lower.SetAnchor(inkEAnchor.TopLeft);
-    lower.SetAnchorPoint(Vector2(0.5, 0.5));
-    lower.SetSize(Vector2(armLength, thickness));
-    lower.SetMargin(inkMargin(armX, midY + reach / 2.0, 0.0, 0.0));
-    lower.SetRotation(-upperAngle);
-    lower.Reparent(chevron);
-
-    CCUI_SetTint(chevron, CCUI_Red());
-    chevron.Reparent(parent);
-}
-
-// Hard cap as a backstop in case the engine's overflow policy doesn't clip.
-public func CCUI_Ellipsize(text: String, maxChars: Int32) -> String {
-    if StrLen(text) <= maxChars {
-        return text;
-    }
-    return StrLeft(text, maxChars - 3) + "...";
-}
-
-// 1px-style outline made of four edges; returned canvas is named by the caller.
-public func CCUI_AddFrame(parent: ref<inkCompoundWidget>, color: HDRColor, thickness: Float, opacity: Float) -> ref<inkCanvas> {
-    let frame = new inkCanvas();
-    frame.SetAnchor(inkEAnchor.Fill);
-    frame.SetOpacity(opacity);
-
-    let top = new inkRectangle();
-    top.SetAnchor(inkEAnchor.TopFillHorizontaly);
-    top.SetSize(Vector2(100.0, thickness));
-    top.Reparent(frame);
-
-    let bottom = new inkRectangle();
-    bottom.SetAnchor(inkEAnchor.BottomFillHorizontaly);
-    bottom.SetSize(Vector2(100.0, thickness));
-    bottom.Reparent(frame);
-
-    let left = new inkRectangle();
-    left.SetAnchor(inkEAnchor.LeftFillVerticaly);
-    left.SetSize(Vector2(thickness, 100.0));
-    left.Reparent(frame);
-
-    let right = new inkRectangle();
-    right.SetAnchor(inkEAnchor.RightFillVerticaly);
-    right.SetSize(Vector2(thickness, 100.0));
-    right.Reparent(frame);
-
-    CCUI_SetTint(frame, color);
-    frame.Reparent(parent);
-    return frame;
-}
-
-// Ink tint doesn't propagate to children (opacity does), so color a drawn
-// shape by tinting the container and every widget inside it.
-public func CCUI_SetTint(widget: wref<inkWidget>, color: HDRColor) {
-    if !IsDefined(widget) {
-        return;
-    }
-    widget.SetTintColor(color);
-    let compound = widget as inkCompoundWidget;
-    if IsDefined(compound) {
-        let i = 0;
-        while i < compound.GetNumChildren() {
-            CCUI_SetTint(compound.GetWidgetByIndex(i), color);
-            i += 1;
-        }
-    }
-}
-
-// Palette from base\gameplay\gui\common\main_colors.inkstyle (MainColors.*).
-public func CCUI_Red() -> HDRColor = HDRColor(1.176, 0.381, 0.348, 1.0)
-public func CCUI_ActiveRed() -> HDRColor = HDRColor(1.370, 0.444, 0.405, 1.0)
-public func CCUI_MildRed() -> HDRColor = HDRColor(0.682, 0.231, 0.212, 1.0)
-public func CCUI_DarkRed() -> HDRColor = HDRColor(0.263, 0.086, 0.094, 1.0)
-public func CCUI_HoverRed() -> HDRColor = HDRColor(0.412, 0.086, 0.090, 1.0)  // Fullscreen_SecondaryBackground4
-public func CCUI_PanelBg() -> HDRColor = HDRColor(0.055, 0.035, 0.050, 1.0)   // near Fullscreen_PrimaryBackgroundDarkest, red-shifted
-public func CCUI_Blue() -> HDRColor = HDRColor(0.369, 0.965, 1.0, 1.0)
-public func CCUI_MildBlue() -> HDRColor = HDRColor(0.204, 0.569, 0.592, 1.0)
-public func CCUI_FaintBlue() -> HDRColor = HDRColor(0.090, 0.173, 0.180, 1.0)
-public func CCUI_Gold() -> HDRColor = HDRColor(1.119, 0.844, 0.257, 1.0)
-public func CCUI_Black() -> HDRColor = HDRColor(0.0, 0.0, 0.0, 1.0)
-
-public func CCUI_Color(r: Float, g: Float, b: Float) -> HDRColor {
-    return HDRColor(r, g, b, 1.0);
-}
-
-public func CCUI_MakeText(text: String, size: Int32, style: CName, color: HDRColor) -> ref<inkText> {
-    let t = new inkText();
-    t.SetFontFamily("base\\gameplay\\gui\\fonts\\raj\\raj.inkfontfamily");
-    t.SetFontStyle(style);
-    t.SetFontSize(size);
-    t.SetTintColor(color);
-    t.SetText(text);
-    return t;
+    return StrMid(text, start, end - start);
 }

@@ -1,5 +1,12 @@
 # Changelog
 
+## Character Creator UI Improvements 1.1.0
+
+- Paging: page number buttons between `<` and `>` (the current page in cyan; with many pages the first, the last and the ones around the current page, with "..." between) replace FIRST / ‹ › / LAST. The mouse wheel pages the grid.
+- Search box in the grid's header: filters as you type by display or internal name, case-insensitive, favorites still first; "N of M options" while filtering; X clears it. While typing, the creator's own keys are held off.
+- Controller support: A on a grid row opens its grid; in the grid the D-pad moves a focus (across pages at the edges), A applies, LB / RB page, Y favorites, B closes.
+- Follows HUD Painter's colors (optional): the grid, buttons and row toggles use its active preset's MainColors; the game's own colors without it.
+
 ## Character Creator UI Improvements 1.0.0
 
 First release. Developed as "Hair Grid", which was never published.

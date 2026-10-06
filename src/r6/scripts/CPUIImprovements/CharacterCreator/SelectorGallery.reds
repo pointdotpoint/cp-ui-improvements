@@ -54,7 +54,42 @@ public func CCUI_EnableGallery(menu: ref<characterCreationBodyMorphMenu>) {
     btn.RegisterToCallback(n"OnHoverOut", this, n"CCUI_OnGridHoverOut");
     btn.Reparent(root);
 
+    // The row under the pointer / pad highlight, for the pad's A (PadNav.reds).
+    root.RegisterToCallback(n"OnEnter", this, n"CCUI_OnRowEnter");
+    root.RegisterToCallback(n"OnLeave", this, n"CCUI_OnRowLeave");
+
     this.CCUI_Remap();
+}
+
+@addMethod(characterCreationBodyMorphOption)
+protected cb func CCUI_OnRowEnter(e: ref<inkPointerEvent>) -> Bool {
+    if IsDefined(this.m_ccuiMenu) {
+        this.m_ccuiMenu.CCUI_SetHoveredRow(this, true);
+    }
+    return false;
+}
+
+@addMethod(characterCreationBodyMorphOption)
+protected cb func CCUI_OnRowLeave(e: ref<inkPointerEvent>) -> Bool {
+    if IsDefined(this.m_ccuiMenu) {
+        this.m_ccuiMenu.CCUI_SetHoveredRow(this, false);
+    }
+    return false;
+}
+
+// The option whose grid the pad's A opens on this row, or null: not while the row is hidden,
+// disabled or minimized, and not on its ◁ / ▷ or ▦ (A clicks those as it would anyway).
+@addMethod(characterCreationBodyMorphOption)
+public func CCUI_PadGridOption() -> wref<CharacterCustomizationOption> {
+    if !this.m_ccuiGallery || !this.m_isVisible || this.m_inputDisabled || this.m_ccuiGridHovered
+        || this.IsPrevOrNextBtnHoveredOver() {
+        return null;
+    }
+    let btn = this.GetRootCompoundWidget().GetWidget(n"ccuiGridButton");
+    if !IsDefined(btn) || !btn.IsInteractive() {
+        return null;
+    }
+    return this.m_selectorOption;
 }
 
 // Opens the grid for this row's own option.

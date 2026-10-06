@@ -12,6 +12,10 @@ Hairstyle, mouth, nose, jaw, ears, cyberware, facial tattoos, piercings and eye 
 [*][b]Every option[/b]: vanilla and modded (CCXL / ArchiveXL). Each tile shows the name plus the internal option name, so entries that share a display name are easy to tell apart.
 [*][b]Favorites[/b]: click the footer star to pin the option you're wearing to the front of that category; favorites get a gold star on their tile (click it to unfavorite). Favorites are shared across all saves and are stored by name, so adding or removing mods doesn't mix them up.
 [*][b]Current option highlighted[/b], and the grid opens on the page that contains it.
+[*][b]Page numbers[/b]: jump straight to any page (the current one in cyan; with many pages, the first, the last and the ones around the current page), or scroll pages with the mouse wheel.
+[*][b]Search[/b]: type in the box at the top of the grid to filter by name, e.g. "bob" or an internal name like "hx_". Favorites stay first. X clears it.
+[*][b]Controller support[/b]: press A on a row with a grid to open it. D-pad moves, A applies, LB / RB change page, Y favorites, B closes.
+[*][b]Follows your HUD colors[/b]: with [url=https://www.nexusmods.com/cyberpunk2077/mods/14935]HUD Painter[/url] installed, the grid and buttons use your preset's colors.
 [*][b]Minimize rows[/b] you never change (voice tone, teeth, ...): the [–] button collapses a row to a single line with its name and value, and [+] brings it back. Remembered across saves.
 [*]Works in the [b]New Game character creator[/b], at [b]mirrors[/b] and at [b]ripperdocs[/b].
 [*]The vanilla ◁ ▷ arrows keep working as before.
@@ -21,6 +25,7 @@ Hairstyle, mouth, nose, jaw, ears, cyberware, facial tattoos, piercings and eye 
 [list]
 [*][url=https://www.nexusmods.com/cyberpunk2077/mods/1511]redscript[/url]
 [*][url=https://www.nexusmods.com/cyberpunk2077/mods/7780]Codeware[/url] 1.19.0 or newer
+[*]Optional: [url=https://www.nexusmods.com/cyberpunk2077/mods/14935]HUD Painter[/url], whose colors the mod's UI follows
 [/list]
 Tested on game version 2.31 with redscript 0.5.31 and Codeware 1.19.0.
 
@@ -33,7 +38,7 @@ Delete [font=Courier New]r6/scripts/CPUIImprovements/CharacterCreator[/font]. Sa
 
 [size=4][b]Known limitations[/b][/size]
 [list]
-[*]Mouse only. The grid can't be navigated with a gamepad yet; the vanilla arrows still work on gamepad.
+[*]Search needs a keyboard.
 [*]Tiles show names, not thumbnails.
 [*]English UI text only.
 [/list]
@@ -48,4 +53,4 @@ Delete [font=Courier New]r6/scripts/CPUIImprovements/CharacterCreator[/font]. Sa
 MIT. You're free to reuse or modify the scripts with attribution.
 
 [size=4][b]Troubleshooting[/b][/size]
-The mod writes one line on startup, [font=Courier New][CCUIImprovements] Character Creator UI Improvements 1.0.0 ready[/font], to [font=Courier New]bin/x64/plugins/cyber_engine_tweaks/gamelog.log[/font] (Cyber Engine Tweaks). If the ▦ buttons don't appear, check that line and [font=Courier New]r6/logs/redscript_rCURRENT.log[/font] for errors, and include both in your bug report.
+The mod writes one line on startup, [font=Courier New][CCUIImprovements] Character Creator UI Improvements 1.1.0 ready[/font], to [font=Courier New]bin/x64/plugins/cyber_engine_tweaks/gamelog.log[/font] (Cyber Engine Tweaks). If the ▦ buttons don't appear, check that line and [font=Courier New]r6/logs/redscript_rCURRENT.log[/font] for errors, and include both in your bug report.

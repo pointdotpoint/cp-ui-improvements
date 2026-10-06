@@ -31,13 +31,16 @@ The rows are listed in `CCUI_IsGridSlot` in `GridTargets.reds`:
   - They're keyed as `<uiSlot>:<internal name>`, so they survive mods being added or removed, and they're shared across all saves (Codeware persistent storage).
   - A short notice ("Added to favorites: …" / "Removed from favorites: …") appears above the buttons and fades out.
 - **Minimize rows:** every row (including voice tone) gets a small `[–]` left of its name. Minimizing collapses the row to a single bare line with its name and value (no frame); `[+]` expands it again. The collapsed row's arrows and buttons are disabled, so it can't be changed by accident. Minimized rows are remembered across sessions and saves, keyed by the option's internal name (`voice_tone` for the voice switcher). Color-swatch rows show only their name while minimized.
-- **Paging:** with one or two pages, `< PREV` / `NEXT >` (wrapping around). With more than two pages the footer becomes `FIRST` `‹` `›` `LAST` (drawn chevrons; the game font has no ‹ › glyphs). **CLOSE**, or Esc, closes the grid.
+- **Paging:** `<` and `>` around the page numbers (wrapping around), or the mouse wheel over the grid. The current page's number is cyan; with many pages the footer shows the first, the last and the ones around the current page, with "..." between (at most 7 slots). **CLOSE**, or Esc, closes the grid.
+- **Search box** (top right of the grid, always visible): click it and type; the grid filters as you type, case-insensitive, by display name or internal name (e.g. `bob` or `hx_`), favorites still first. While the box has focus, the menu's own key actions are held off (so Esc doesn't close the grid); Enter, Esc or a click anywhere else leaves the box and keeps the filter. X clears it, and opening another row's grid starts unfiltered. The header reads "N of M options" while filtering.
+- **Controller** (`PadNav.reds`): **A** on a grid row (not on its ◁ ▷) opens its grid with a focus on the current entry. In the grid, **D-pad** moves the focus (left / right in reading order, past the first or last tile or row to the previous or next page), **A** applies, **LB / RB** page, **Y** favorites or unfavorites, **B** closes. The first D-pad press in a grid opened with the mouse just shows the focus. While it's shown, moving the cursor over a tile moves the focus there, and a mouse click ends it. The buttons are read raw from Codeware's `Input/Key`, so only presses from a controller count; search needs a keyboard.
+- **Follows your HUD colors.** With [HUD Painter](https://www.nexusmods.com/cyberpunk2077/mods/14935) installed, the grid, buttons, row toggles and highlights take their colors (`MainColors.Red`, `.Blue`, `.Gold`, …) from its active preset, read each time the appearance menu builds its list (`HudColors.reds`). Without it they're the game's own. The colors can't be read from `main_colors.inkstyle` directly: once loaded, its style list is empty.
 - While a grid is open, confirm and randomize inputs are blocked so a stray click can't finish character creation.
 - The vanilla ◁ ▷ arrows keep working.
-- Not supported yet: thumbnails, gamepad navigation in the grid, hotkeys.
+- Not supported yet: thumbnails, hotkeys.
 
 ### Requirements
-redscript and Codeware. Tested setup: patch 2.31, redscript 0.5.31, Codeware 1.19.0.
+redscript and Codeware. Optional: HUD Painter, whose colors the mod's UI follows. Tested setup: patch 2.31, redscript 0.5.31, Codeware 1.19.0.
 
 ### Install / uninstall
 ```sh
@@ -58,7 +61,8 @@ scripts/package.sh         # just build + verify dist/CharacterCreatorUIImprovem
 3. **Compile** with every mod installed in the game folder. Only diagnostics in our files count.
 4. **Compile** with the redscript 1.0 preview. Our files must be clean; Codeware 1.19 itself has errors under 1.0.
 5. **Nexus compatibility:** mods in [rfuzzo/cyberpunk-nexus-script-dump](https://github.com/rfuzzo/cyberpunk-nexus-script-dump) that annotate the same classes. Duplicate `@addMethod`/`@addField` names on the classes we touch fail the check. A `@replaceMethod` on a method we wrap is reported as a note, since our wrapper runs around the replacement. Each of those mods is then compiled next to ours. Mods that don't compile on the current game version even without ours are reported separately.
-6. **Package:** builds the zip, checks it contains exactly `r6/scripts/CPUIImprovements/CharacterCreator/*.reds`, and compiles the extracted copy. It refuses to package if debug logging is on.
+6. **Tests:** every `tests/*.py` must end with `RESULT: PASS` (see Tests below).
+7. **Package:** builds the zip, checks it contains exactly `r6/scripts/CPUIImprovements/CharacterCreator/*.reds`, and compiles the extracted copy. It refuses to package if debug logging is on.
 
 Release docs: `CHANGELOG.md`, `docs/nexus-description.bbcode` (paste into the Nexus description, which uses BBCode) and `docs/release-testing.md` (in-game test sheet). Bump the version in `ModInfo.reds` (`CCUI_Version()`).
 
@@ -75,8 +79,11 @@ The first run builds `redscript-cli` v0.5.31 into `.tools/`. That version matche
 - `MenuHooks.reds`: hooks on `characterCreationBodyMorphMenu`:
   - `InitializeList`, `CreateEntry`, `OnOptionUpdated`, `OnButtonRelease`, `ConfirmCustomizedCharacter`
   - `CCUI_OpenFor(option)` and `CCUI_Apply(index)`. The latter mirrors vanilla `OnSliderChange` → `ApplyChangeToOption`.
-- `SelectorGallery.reds`: restyles a `Selector` row (`characterCreationBodyMorphOption`) with the gallery art and adds the middle button, which opens that row's own option.
-- `OptionGridOverlay.reds`: the Codeware `inkCustomController` overlay, one instance reused for every row.
+- `SelectorGallery.reds`: restyles a `Selector` row (`characterCreationBodyMorphOption`) with the gallery art and adds the middle button, which opens that row's own option. It also reports the hovered row to the menu for the controller's A.
+- `OptionGridOverlay.reds`: the Codeware `inkCustomController` overlay, one instance reused for every row: paging (`CCUI_PageSlots`), search (Codeware `HubTextInput`) and the controller's focus.
+- `PadNav.reds`: controller support. `CCUIPadInput` (a `ScriptableService`) registers Codeware's `Input/Key` callback the first time a menu builds its list and passes controller buttons (and mouse presses, which end the pad's focus) to the open menu.
+- `HudColors.reds`: reads HUD Painter's active preset (only when HUD Painter is installed, via `@if(ModuleExists("HudPainter"))`).
+- `Style.reds`: drawing helpers and the palette (`CCUI_Red()`, …), which reads HUD colors with the game's values as fallbacks. Use the palette functions, never literal `HDRColor`s.
 - `OptionFavorites.reds`: the favorites store, a `ScriptableService` with a `persistent` `array<CName>`.
 - `RowCollapse.reds`: the minimize toggle. It wraps `CreateVoiceOverSwitcher` for the voice row; other rows attach from the `CreateEntry` wrap. `RowLayoutStore` is a persistent service holding the minimized rows.
 - `ModInfo.reds`: version constant and log switches.
@@ -84,6 +91,15 @@ The first run builds `redscript-cli` v0.5.31 into `.tools/`. That version matche
 Logging uses Codeware `ModLog(n"CCUIImprovements", ...)`, which writes to `<game>/bin/x64/plugins/cyber_engine_tweaks/gamelog.log` (flushed with a delay while the game runs). Release builds log one line at startup (`Character Creator UI Improvements <version> ready`). Set `CCUI_DebugLogging()` to `true` in `ModInfo.reds` for verbose open, apply and confirm lines.
 
 The in-game test sheet is `docs/release-testing.md`.
+
+### Tests
+The tests are Python ports of the `.reds` logic, run offline; each also checks that deliberate mutations of the port are caught. When changing the logic, update its port:
+```sh
+python3 tests/pager_test.py        # CCUI_PageSlots: which page numbers the footer shows
+python3 tests/search_order_test.py # favorites-first order, search filter, the page the grid opens on
+python3 tests/pad_grid_test.py     # controller focus: moves, page turns, wrap
+python3 tests/hud_colors_test.py   # HUD Painter preset lookup, fallbacks
+```
 
 ## License
 MIT, see `LICENSE`.

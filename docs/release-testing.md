@@ -1,6 +1,6 @@
-# Character Creator UI Improvements 1.0.0: in-game release testing
+# Character Creator UI Improvements: in-game release testing
 
-The offline checks (`scripts/release-check.sh`) cover compilation, compatibility and packaging. These tests need the running game. Use the build from `scripts/deploy.sh` (identical to `dist/CharacterCreatorUIImprovements-1.0.0.zip`), and restart the game after deploying.
+The offline checks (`scripts/release-check.sh`) cover compilation, compatibility and packaging. These tests need the running game. Use the build from `scripts/deploy.sh` (identical to `dist/CharacterCreatorUIImprovements-<version>.zip`), and restart the game after deploying.
 
 Status key: **done** = observed working in the logs or reported during development; **todo** = not yet tested. The "done" rows were verified on the hairstyle-only build (then called Hair Grid), before the rename and before the grid covered more rows.
 
@@ -38,3 +38,20 @@ For each row, check that it shows `◁ ▦ ▷`, then open its grid. The title s
 | Facial tattoos | `facial_tattoo_switcher` | switcher | done (user-reported) |
 | Piercings | `piercings` | switcher | done (user-reported) |
 | Eye makeup | `makeupEyes` | switcher | done (user-reported) |
+
+## 1.1.0
+
+Everything above still applies (re-check 1, 2, 5, 7, 9d and 10 on the 1.1.0 build). New in 1.1.0:
+
+| # | Scenario | Status | Evidence / notes |
+|---|---|---|---|
+| 12 | Startup line reads `1.1.0 ready`, no redscript error popup | todo | |
+| 13 | Page numbers: `<` numbers `>` in the footer; the current page is cyan; with more than 7 pages (e.g. hairstyle with CCXL hairs) the first, the last and the pages around the current one show, with "..."; clicking a number jumps there; `<` on page 1 goes to the last page | todo | |
+| 14 | Mouse wheel over the grid pages it (up = previous) | todo | |
+| 15 | Search: click the box, type part of a name (and of an internal name like `hx_`); the grid filters as you type, header reads "N of M options", favorites stay first, "No matches" for nonsense; X clears | todo | |
+| 16 | Search keys: while typing, R / F / Enter don't randomize or confirm, and Esc leaves the box without closing the grid; a second Esc closes it. Enter leaves the box; a click on a tile leaves it and applies the tile | todo | |
+| 17 | Search resets when opening another row's grid | todo | |
+| 18 | Controller, list: A on a grid row (not on ◁ ▷) opens its grid with a focus on the current entry; A on ◁ ▷ still steps the row; LB / RB still switch the hovered row; A on rows without a grid does nothing new | todo | Check whether the pad drives a cursor or a row highlight in the creator, and report which. |
+| 19 | Controller, grid: D-pad moves the focus; left / right past the page's first or last tile, and up / down past the top or bottom row, turn the page; A applies; LB / RB page; Y favorites and unfavorites (notice shows); B closes without leaving the creator; X / Y don't confirm or randomize | todo | Watch for the D-pad also moving the vanilla list under the grid. |
+| 20 | Controller + mouse: after using the D-pad, a mouse click on a tile applies it (the focus ends); moving the stick's cursor over a tile moves the focus there | todo | |
+| 21 | HUD Painter: with a non-default preset, the grid, page numbers, footer and `[–]` toggles use its colors (the search box keeps Codeware's own style); hover backgrounds keep text readable. Without HUD Painter, colors are as in 1.0.0 | todo | |

@@ -8,7 +8,8 @@
 #   5. compat (Nexus)        mods from a Nexus script dump that hook the same classes:
 #                            no shared hook targets, no replaceMethod on what we wrap,
 #                            and each one still compiles next to ours
-#   6. package               dist/CharacterCreatorUIImprovements-<version>.zip, verified and compiled as shipped
+#   6. tests                 tests/*.py, Python ports of the grid logic (pager, search, pad, colors)
+#   7. package               dist/CharacterCreatorUIImprovements-<version>.zip, verified and compiled as shipped
 #
 # Tools are built/cloned into .tools/ on first run.
 set -uo pipefail
@@ -153,7 +154,17 @@ else
     record SKIP "Nexus compat (could not fetch script dump)"
 fi
 
-echo "== 6. package"
+echo "== 6. tests"
+for t in "$ROOT"/tests/*.py; do
+    name="$(basename "$t")"
+    if python3 "$t" > "$TMP/test" 2>&1 && [[ "$(tail -1 "$TMP/test")" == "RESULT: PASS" ]]; then
+        record PASS "test $name"
+    else
+        cat "$TMP/test"; record FAIL "test $name"
+    fi
+done
+
+echo "== 7. package"
 if "$ROOT/scripts/package.sh" > "$TMP/pkg" 2>&1; then
     record PASS "package: $(head -1 "$TMP/pkg" | sed 's/^OK: //; s|'"$ROOT"'/||')"
 else
