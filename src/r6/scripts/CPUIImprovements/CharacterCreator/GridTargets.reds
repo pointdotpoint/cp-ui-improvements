@@ -97,3 +97,8 @@ public func CCUI_CurrentIndex(rowIndex: Int32, optionIndex: Int32, count: Int32)
     }
     return -1;
 }
+
+// Whether the camera is held on a grid's view: only while the grid is open and its row has one.
+public func CCUI_HoldsCamera(open: Bool, slot: CName) -> Bool {
+    return open && IsNameValid(slot);
+}

@@ -27,7 +27,7 @@ Hairstyle, mouth, nose, jaw, ears, cyberware, facial tattoos, piercings and eye 
 [*][url=https://www.nexusmods.com/cyberpunk2077/mods/7780]Codeware[/url] 1.19.0 or newer
 [*]Optional: [url=https://www.nexusmods.com/cyberpunk2077/mods/14935]HUD Painter[/url], whose colors the mod's UI follows
 [/list]
-Tested on game version 2.31 with redscript 0.5.31 and Codeware 1.19.0.
+1.1.1 is tested on game version 2.5 with redscript 0.5.32 and Codeware 1.21.4, and also compiles on 2.31 (1.1.0 was tested on 2.31 with redscript 0.5.31 and Codeware 1.19.0).
 
 [size=4][b]Installation[/b][/size]
 Install with Vortex or Mod Organizer 2, or extract the archive into your Cyberpunk 2077 folder. You should end up with:
@@ -39,6 +39,7 @@ Delete [font=Courier New]r6/scripts/CPUIImprovements/CharacterCreator[/font]. Sa
 [size=4][b]Known limitations[/b][/size]
 [list]
 [*]Search needs a keyboard.
+[*]With a grid open, some hairstyle picks can still zoom the camera out and back in. 1.1.1 reduces it; a fuller fix is planned for 1.1.2.
 [*]Tiles show names, not thumbnails.
 [*]English UI text only.
 [/list]
@@ -53,4 +54,24 @@ Delete [font=Courier New]r6/scripts/CPUIImprovements/CharacterCreator[/font]. Sa
 MIT. You're free to reuse or modify the scripts with attribution.
 
 [size=4][b]Troubleshooting[/b][/size]
-The mod writes one line on startup, [font=Courier New][CCUIImprovements] Character Creator UI Improvements 1.1.0 ready[/font], to [font=Courier New]bin/x64/plugins/cyber_engine_tweaks/gamelog.log[/font] (Cyber Engine Tweaks). If the ▦ buttons don't appear, check that line and [font=Courier New]r6/logs/redscript_rCURRENT.log[/font] for errors, and include both in your bug report.
+The mod writes one line on startup, [font=Courier New][CCUIImprovements] Character Creator UI Improvements 1.1.1 ready[/font], to [font=Courier New]bin/x64/plugins/cyber_engine_tweaks/gamelog.log[/font] (Cyber Engine Tweaks). If the ▦ buttons don't appear, check that line and [font=Courier New]r6/logs/redscript_rCURRENT.log[/font] for errors, and include both in your bug report.
+
+[size=4][b]Changelog[/b][/size]
+[b]1.1.1[/b]
+[list]
+[*][b]Fixed:[/b] after picking an entry in a grid, the row could keep showing the old entry, and ◁ ▷ stepped on from the old one. A pick now goes through the row itself, exactly like a ◁ ▷ step. The grid's highlight, "current #" and footer star follow the row.
+[*][b]Fixed:[/b] the grid's search box could lose focus while typing when another mod clears the menu's focus. The box now takes the focus back until you leave it with Esc, Enter or a click elsewhere.
+[*][b]Changed:[/b] while a grid is open, the camera is kept on that row's view (V's head for hairstyles). This reduces the zooming out and back in between picks; some hairstyle picks can still zoom it, and a fuller fix is planned for 1.1.2. With the grid closed the camera works as in the base game.
+[*]Tested on game version 2.5.
+[/list]
+[b]1.1.0[/b]
+[list]
+[*][b]Page numbers[/b] between < and > replace FIRST / ‹ › / LAST (the current page in cyan; with many pages, the first, the last and the ones around the current page). The mouse wheel changes pages.
+[*][b]Search box[/b] at the top of the grid: filters as you type by display or internal name, favorites still first. Shows "N of M options" while filtering; X clears it.
+[*][b]Controller support[/b]: A on a row opens its grid; D-pad moves (across pages at the edges), A applies, LB / RB change page, Y favorites, B closes.
+[*][b]HUD Painter colors[/b] (optional): the grid, buttons and row toggles use your active preset's colors; the game's own colors without it.
+[/list]
+[b]1.0.0[/b]
+[list]
+[*]First release: grid picker for 9 character-creator rows, favorites, paging, minimizable rows.
+[/list]

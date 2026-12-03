@@ -16,6 +16,10 @@ private let m_ccuiActive: wref<CharacterCustomizationOption>;
 @addField(characterCreationBodyMorphMenu)
 private let m_ccuiActiveRow: wref<characterCreationBodyMorphOption>;
 
+// The camera view of the open grid's row (UI_Hairs for hairstyle, ...), held while it's open.
+@addField(characterCreationBodyMorphMenu)
+private let m_ccuiCameraSlot: CName;
+
 @addField(characterCreationBodyMorphMenu)
 private let m_ccuiOverlay: ref<OptionGridOverlay>;
 
@@ -146,7 +150,8 @@ public func CCUI_OpenFor(option: wref<CharacterCustomizationOption>, row: wref<c
     this.m_ccuiActiveRow = row;
     this.m_ccuiOverlay.Open(option);
     this.m_scrollController.SetInputDisabled(true);
-    this.RequestCameraChange(this.GetSlotName(option));
+    this.m_ccuiCameraSlot = this.GetSlotName(option);
+    this.RequestCameraChange(this.m_ccuiCameraSlot);
 }
 
 @addMethod(characterCreationBodyMorphMenu)
@@ -157,6 +162,39 @@ public func CCUI_Close() {
     }
     this.m_ccuiActive = null;
     this.m_ccuiActiveRow = null;
+    this.m_ccuiCameraSlot = n"None";
+}
+
+// While a grid is open the camera stays on its row's view. A pick can make the game update
+// other rows (a hairstyle brings its own color rows), and vanilla moves the camera to each
+// updated row's view when it isn't busy, so the camera would swing away and come back on the
+// next pick. Called after every vanilla handler that can move it with a grid open.
+@addMethod(characterCreationBodyMorphMenu)
+private func CCUI_HoldCamera() {
+    if CCUI_HoldsCamera(this.CCUI_IsOpen(), this.m_ccuiCameraSlot) {
+        this.RequestCameraChange(this.m_ccuiCameraSlot);
+    }
+}
+
+@wrapMethod(characterCreationBodyMorphMenu)
+protected cb func OnSliderChange(widget: wref<inkWidget>) -> Bool {
+    let result = wrappedMethod(widget);
+    this.CCUI_HoldCamera();
+    return result;
+}
+
+@wrapMethod(characterCreationBodyMorphMenu)
+protected cb func OnColorChange(widget: wref<inkWidget>) -> Bool {
+    let result = wrappedMethod(widget);
+    this.CCUI_HoldCamera();
+    return result;
+}
+
+// After a preset the game sends the camera to the default view.
+@wrapMethod(characterCreationBodyMorphMenu)
+public final func RefreshList() -> Void {
+    wrappedMethod();
+    this.CCUI_HoldCamera();
 }
 
 // The entry the open grid's row shows, or -1 without a usable row.
@@ -197,4 +235,15 @@ public func CCUI_Apply(index: Int32) {
     if IsDefined(this.m_ccuiOverlay) && IsDefined(this.m_ccuiActive) {
         this.m_ccuiOverlay.Refresh(this.m_ccuiActive);
     }
+}
+
+// Queued by the grid's search box when it loses focus without the player leaving it.
+public class CCUISearchRefocusEvent extends Event {}
+
+@addMethod(characterCreationBodyMorphMenu)
+protected cb func OnCCUISearchRefocus(evt: ref<CCUISearchRefocusEvent>) -> Bool {
+    if IsDefined(this.m_ccuiOverlay) {
+        this.m_ccuiOverlay.RestoreSearchFocus();
+    }
+    return true;
 }

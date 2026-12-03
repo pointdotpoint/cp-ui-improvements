@@ -32,15 +32,17 @@ The rows are listed in `CCUI_IsGridSlot` in `GridTargets.reds`:
   - A short notice ("Added to favorites: …" / "Removed from favorites: …") appears above the buttons and fades out.
 - **Minimize rows:** every row (including voice tone) gets a small `[–]` left of its name. Minimizing collapses the row to a single bare line with its name and value (no frame); `[+]` expands it again. The collapsed row's arrows and buttons are disabled, so it can't be changed by accident. Minimized rows are remembered across sessions and saves, keyed by the option's internal name (`voice_tone` for the voice switcher). Color-swatch rows show only their name while minimized.
 - **Paging:** `<` and `>` around the page numbers (wrapping around), or the mouse wheel over the grid. The current page's number is cyan; with many pages the footer shows the first, the last and the ones around the current page, with "..." between (at most 7 slots). **CLOSE**, or Esc, closes the grid.
-- **Search box** (top right of the grid, always visible): click it and type; the grid filters as you type, case-insensitive, by display name or internal name (e.g. `bob` or `hx_`), favorites still first. While the box has focus, the menu's own key actions are held off (so Esc doesn't close the grid); Enter, Esc or a click anywhere else leaves the box and keeps the filter. X clears it, and opening another row's grid starts unfiltered. The header reads "N of M options" while filtering.
+- **Search box** (top right of the grid, always visible): click it and type; the grid filters as you type, case-insensitive, by display name or internal name (e.g. `bob` or `hx_`), favorites still first. While the box has focus, the menu's own key actions are held off (so Esc doesn't close the grid); Enter, Esc or a click anywhere else leaves the box and keeps the filter. If something else takes the focus away while you're typing (another mod clearing the menu's focus), the box takes it back on the next frame. X clears it, and opening another row's grid starts unfiltered. The header reads "N of M options" while filtering.
 - **Controller** (`PadNav.reds`): **A** on a grid row (not on its ◁ ▷) opens its grid with a focus on the current entry. In the grid, **D-pad** moves the focus (left / right in reading order, past the first or last tile or row to the previous or next page), **A** applies, **LB / RB** page, **Y** favorites or unfavorites, **B** closes. The first D-pad press in a grid opened with the mouse just shows the focus. While it's shown, moving the cursor over a tile moves the focus there, and a mouse click ends it. The buttons are read raw from Codeware's `Input/Key`, so only presses from a controller count; search needs a keyboard.
 - **Follows your HUD colors.** With [HUD Painter](https://www.nexusmods.com/cyberpunk2077/mods/14935) installed, the grid, buttons, row toggles and highlights take their colors (`MainColors.Red`, `.Blue`, `.Gold`, …) from its active preset, read each time the appearance menu builds its list (`HudColors.reds`). Without it they're the game's own. The colors can't be read from `main_colors.inkstyle` directly: once loaded, its style list is empty.
 - While a grid is open, confirm and randomize inputs are blocked so a stray click can't finish character creation.
+- A pick goes through the row itself, exactly like a ◁ ▷ step: the row's label changes at once and the arrows step on from the pick (since 1.1.1, Nexus #1148379).
+- While a grid is open, the camera is asked back to that row's view after every change the menu makes (V's head for hairstyles). This reduces the zooming out and in between picks; some hairstyle picks can still zoom it (1.1.1; a fuller fix is planned for 1.1.2).
 - The vanilla ◁ ▷ arrows keep working.
 - Not supported yet: thumbnails, hotkeys.
 
 ### Requirements
-redscript and Codeware. Optional: HUD Painter, whose colors the mod's UI follows. Tested setup: patch 2.31, redscript 0.5.31, Codeware 1.19.0. Compiles against patch 2.5 (redscript 0.5.32) too.
+redscript and Codeware. Optional: HUD Painter, whose colors the mod's UI follows. Tested setup: patch 2.5 (redscript 0.5.32, Codeware 1.21.4) for 1.1.1; patch 2.31 (redscript 0.5.31, Codeware 1.19.0) for 1.1.0, and 1.1.1 compiles there too.
 
 ### Install / uninstall
 ```sh
@@ -104,6 +106,8 @@ python3 tests/search_order_test.py # favorites-first order, search filter, the p
 python3 tests/pad_grid_test.py     # controller focus: moves, page turns, wrap
 python3 tests/hud_colors_test.py   # HUD Painter preset lookup, fallbacks
 python3 tests/current_index_test.py # a grid pick goes through its row: row, game and highlight agree
+python3 tests/search_focus_test.py  # the search box takes its focus back unless the player left it
+python3 tests/camera_hold_test.py   # the camera stays on the open grid's view; vanilla's with no grid open
 ```
 
 ## License

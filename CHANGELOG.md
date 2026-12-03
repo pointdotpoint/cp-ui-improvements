@@ -4,7 +4,9 @@
 
 - Fixed: after picking an entry in a grid, the row in the list could keep showing the old entry, and ◁ ▷ stepped on from the old one (Nexus bug #1148379). A pick now goes through the row itself, exactly like a ◁ ▷ step, instead of waiting for the game to report the change back.
 - The grid's highlight, "current #" and footer star follow the row, so the grid and the list always agree.
-- Compiles against game patch 2.5 (redscript 0.5.32) and 2.31 (redscript 0.5.31).
+- Fixed: the grid's search box could lose focus while typing when another mod clears the menu's focus (seen with a character studio mod open in the game's own editor). The box now takes the focus back until you leave it with Esc, Enter or a click elsewhere.
+- Changed: while a grid is open the mod keeps asking for that row's camera view (V's head for hairstyles), which reduces the camera zooming out and back in between picks. Some hairstyle picks can still zoom it; a fuller fix is being tested for 1.1.2. With the grid closed the camera works as in the base game.
+- Tested on game patch 2.5 (redscript 0.5.32, Codeware 1.21.4). Also compiles on 2.31 (redscript 0.5.31).
 
 ## Character Creator UI Improvements 1.1.0
 

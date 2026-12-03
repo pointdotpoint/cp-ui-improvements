@@ -62,11 +62,14 @@ Fix for Nexus bug #1148379 (the row kept the old entry after a grid pick). Re-ch
 
 | # | Scenario | Status | Evidence / notes |
 |---|---|---|---|
-| 22 | Startup line reads `1.1.1 ready`, no redscript error popup | todo | |
-| 23 | Row follows a pick: open Hairstyle's grid, click a tile that isn't the current one. Behind the grid the row's label changes at once; the tile turns cyan and "current #" changes. Close: the row shows the picked entry | todo | |
+| 22 | Startup line reads `1.1.1 ready`, no redscript error popup | pass | #138, patch 2.50, Codeware 1.21.4: `gamelog.log` 18:40:00 `Character Creator UI Improvements 1.1.1 ready` |
+| 23 | Row follows a pick: open Hairstyle's grid, click a tile that isn't the current one. Behind the grid the row's label changes at once; the tile turns cyan and "current #" changes. Close: the row shows the picked entry | pass | #114 ("the Character Creator fix worked") and #138 (row sync passes), mirror via the Identity studio |
 | 24 | Arrows step from the pick: after 23, ▷ once shows the entry after the picked one, ◁ once goes back to it; reopening the grid highlights what the row shows | todo | |
 | 25 | Same as 23 and 24 on a morph row (Nose) and one more switcher row (Piercings or Cyberware) | todo | |
 | 26 | 23 and 24 in the New Game creator and at a mirror or ripperdoc | todo | |
 | 27 | Controller: A on a row opens its grid, D-pad to another tile, A applies: row label and highlight follow, B closes, the row keeps the pick | todo | |
 | 28 | Pick, then CONFIRM: the character keeps the picked entry (check in a mirror or photo mode); the footer star still favorites the entry the row shows | todo | |
 | 29 | Picking the same tile twice, and picking quickly one tile after another, leaves the row on the last pick with no stuck "busy" state (presets and RANDOMIZE still respond after closing) | todo | |
+| 30 | Search keeps focus: open a grid, click the search box, type a 4-letter word at normal speed without clicking again. Every letter lands in the box and the grid filters after each. Repeat with the Identity studio's "game's own editor" open, where 1.1.1's first build lost the focus | pass | #138 with the Identity studio's "game's own editor"; user: "yes the Char Creator changes mostly worked except the zooming in and out when changing to random hairstyles" |
+| 31 | Leaving the search still works: Esc leaves the box (grid stays, filter stays) and a second Esc closes the grid; Enter leaves the box; after either, R and F act on the menu again only once the grid is closed, and typing no longer goes to the box. A click on a tile leaves the box and applies the tile. X clears | todo | |
+| 32 | Camera stays put: open the Hairstyle grid and click five different tiles, a few seconds apart, including modded hairs. The camera stays on V's head the whole time: no zoom out or in between picks. Same on Nose (stays on the nose view). After closing the grid, hovering other rows moves the camera as in vanilla, and a preset or RANDOMIZE goes to the default view | partial (#138) | Shipped in 1.1.1 as "reduces". User: "mostly worked except the zooming in and out when changing to random hairstyles" (Identity studio, game's own editor, mirror). The second hold goes to 1.1.2 (branch `camera-v2-1.1.2`) |
