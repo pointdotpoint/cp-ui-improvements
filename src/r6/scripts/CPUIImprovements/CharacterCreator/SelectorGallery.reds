@@ -99,9 +99,36 @@ protected cb func CCUI_OnGridButtonRelease(e: ref<inkPointerEvent>) -> Bool {
         return false;
     }
     this.PlaySound(n"Button", n"OnPress");
-    this.m_ccuiMenu.CCUI_OpenFor(this.m_selectorOption);
+    this.m_ccuiMenu.CCUI_OpenFor(this.m_selectorOption, this);
     e.Handle();
     return true;
+}
+
+// The entry the row shows and ◁ ▷ step from (-1 while the row has nothing to choose).
+@addMethod(characterCreationBodyMorphOption)
+public func CCUI_SelectedIndex() -> Int32 {
+    return this.m_currSelectorIndex;
+}
+
+// Jumps the row to an entry exactly as ◁ ▷ step it: vanilla's setter updates the label and the
+// index, then calls OnSliderChange, where the menu applies it. False if the row can't take it.
+@addMethod(characterCreationBodyMorphOption)
+public func CCUI_Select(index: Int32) -> Bool {
+    if IsDefined(this.m_morphInfo) {
+        if !CCUI_CanSelect(index, ArraySize(this.m_morphInfo.morphNames)) {
+            return false;
+        }
+        this.SetSelectedMorphName(this.m_morphInfo, index);
+        return true;
+    }
+    if IsDefined(this.m_switcherInfo) {
+        if !CCUI_CanSelect(index, ArraySize(this.m_switcherInfo.options)) {
+            return false;
+        }
+        this.SetSelectedSwitcherOption(this.m_switcherInfo, index);
+        return true;
+    }
+    return false;
 }
 
 // Swap the textures vanilla just set (cell_option_* / arrow*) for the gallery variants.

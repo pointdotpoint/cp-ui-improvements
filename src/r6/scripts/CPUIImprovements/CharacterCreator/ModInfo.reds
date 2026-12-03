@@ -2,7 +2,7 @@
 // scripts/package.sh reads CCUI_Version() to name the release archive.
 module CPUIImprovements.CharacterCreator
 
-public func CCUI_Version() -> String = "1.1.0"
+public func CCUI_Version() -> String = "1.1.1"
 
 // Flip to true for verbose [CCUIImprovements] lines (opens, clicks, applies, confirm flow)
 // in bin/x64/plugins/cyber_engine_tweaks/gamelog.log.

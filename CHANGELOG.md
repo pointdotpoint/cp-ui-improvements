@@ -1,5 +1,11 @@
 # Changelog
 
+## Character Creator UI Improvements 1.1.1
+
+- Fixed: after picking an entry in a grid, the row in the list could keep showing the old entry, and ◁ ▷ stepped on from the old one (Nexus bug #1148379). A pick now goes through the row itself, exactly like a ◁ ▷ step, instead of waiting for the game to report the change back.
+- The grid's highlight, "current #" and footer star follow the row, so the grid and the list always agree.
+- Compiles against game patch 2.5 (redscript 0.5.32) and 2.31 (redscript 0.5.31).
+
 ## Character Creator UI Improvements 1.1.0
 
 - Paging: page number buttons between `<` and `>` (the current page in cyan; with many pages the first, the last and the ones around the current page, with "..." between) replace FIRST / ‹ › / LAST. The mouse wheel pages the grid.

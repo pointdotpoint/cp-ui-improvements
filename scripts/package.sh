@@ -9,7 +9,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 source "$ROOT/scripts/lib.sh"
 GAME="${CP2077_DIR:-$HOME/.local/share/Steam/steamapps/common/Cyberpunk 2077}"
-CLI="$ROOT/.tools/redscript-src/target/release/redscript-cli"
+CLI="$ROOT/.tools/$(rs_dir "$RS_VER")/target/release/redscript-cli"
 MOD_REL="r6/scripts/CPUIImprovements/CharacterCreator"
 SRC="$ROOT/src/$MOD_REL"
 
@@ -49,7 +49,7 @@ trap 'rm -rf "$TMP"' EXIT
 python3 -c 'import sys,zipfile; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])' "$OUT" "$TMP/extract"
 rs_compile "$CLI" "$TMP/log" -s "$TMP/extract/r6/scripts" -s "$GAME/red4ext/plugins/Codeware/Scripts" \
     -b "$GAME/r6/cache/final.redscripts" -o "$TMP/final.redscripts" \
-    || { cat "$TMP/log"; fail "packaged scripts do not compile"; }
+    || { cat "$TMP/log"; rs_hint "$TMP/log" || true; fail "packaged scripts do not compile"; }
 
 echo "OK: $OUT ($(wc -l <<< "$listing") files, $(du -h "$OUT" | cut -f1))"
 sed 's/^/  /' <<< "$listing"

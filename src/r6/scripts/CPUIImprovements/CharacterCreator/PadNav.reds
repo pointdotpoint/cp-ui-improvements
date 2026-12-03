@@ -124,7 +124,7 @@ public func CCUI_PadButton(button: Int32) {
     let option = this.m_ccuiHoveredRow.CCUI_PadGridOption();
     if IsDefined(option) {
         this.PlaySound(n"Button", n"OnPress");
-        this.CCUI_OpenFor(option);
+        this.CCUI_OpenFor(option, this.m_ccuiHoveredRow);
         this.m_ccuiOverlay.PadStart();
     }
 }

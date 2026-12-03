@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Pre-release validation for Character Creator UI Improvements. Runs every offline check and builds the package.
 #
-#   1. lint                  redscript 0.5.31 linter
+#   1. lint                  redscript linter (RS_VER, the one matching the game; see scripts/lib.sh)
 #   2. compile (vanilla)     our scripts + Codeware against the game's script bundle
 #   3. compile (installed)   plus every mod installed in this game folder
 #   4. compile (rs 1.0)      redscript 1.0 preview; only diagnostics in our files count
@@ -21,7 +21,7 @@ TOOLS="$ROOT/.tools"
 SRC="$ROOT/src/r6/scripts/CPUIImprovements"
 BUNDLE="$GAME/r6/cache/final.redscripts"
 CODEWARE="$GAME/red4ext/plugins/Codeware/Scripts"
-RS05="$TOOLS/redscript-src/target/release/redscript-cli"
+RS05="$TOOLS/$(rs_dir "$RS_VER")/target/release/redscript-cli"
 RS10="$TOOLS/redscript-1.0-src/target/release/redscript-cli"
 DUMP="$TOOLS/nexus-script-dump"
 TMP="$(mktemp -d)"
@@ -37,13 +37,18 @@ build_rs() { # tag dir
     (cd "$TOOLS/$2" && cargo build --release -q -p redscript-cli) || return 1
 }
 
-build_rs v0.5.31 redscript-src
+rs_build "$TOOLS" "$RS_VER"
 
 echo "== 0. tooling sanity"
 # A known-bad file must be reported as a failure, or every PASS below is meaningless.
-mkdir -p "$TMP/broken"
+# And an empty one must compile, or the compiler can't read this game's bundle (wrong RS_VER).
+mkdir -p "$TMP/broken" "$TMP/empty"
 echo 'public func HGBrokenProbe() { let x: Int32 = "not an int"; }' > "$TMP/broken/b.reds"
-if rs_compile "$RS05" "$TMP/broken.log" -s "$TMP/broken" -b "$BUNDLE" -o "$TMP/broken.out"; then
+echo 'public func HGEmptyProbe() {}' > "$TMP/empty/e.reds"
+if ! rs_compile "$RS05" "$TMP/empty.log" -s "$TMP/empty" -b "$BUNDLE" -o "$TMP/empty.out"; then
+    tail -3 "$TMP/empty.log"
+    record FAIL "tooling sanity: redscript $RS_VER can't compile against this game's bundle (set RS_VER to match its scc.exe)"
+elif rs_compile "$RS05" "$TMP/broken.log" -s "$TMP/broken" -b "$BUNDLE" -o "$TMP/broken.out"; then
     record FAIL "tooling sanity: a broken script was reported as compiling"
 else
     record PASS "tooling sanity: broken script correctly detected"
@@ -51,16 +56,16 @@ fi
 
 echo "== 1. lint"
 if rs_lint "$RS05" "$TMP/lint" -s "$SRC" -s "$CODEWARE" -b "$BUNDLE" && ! grep -q "CPUIImprovements" "$TMP/lint"; then
-    record PASS "lint (redscript 0.5.31)"
+    record PASS "lint (redscript $RS_VER)"
 else
-    cat "$TMP/lint"; record FAIL "lint (redscript 0.5.31)"
+    cat "$TMP/lint"; record FAIL "lint (redscript $RS_VER)"
 fi
 
 echo "== 2. compile (vanilla + Codeware)"
 if "$ROOT/scripts/check.sh" > "$TMP/c1" 2>&1; then
-    record PASS "compile vs vanilla + Codeware (0.5.31)"
+    record PASS "compile vs vanilla + Codeware ($RS_VER)"
 else
-    cat "$TMP/c1"; record FAIL "compile vs vanilla + Codeware (0.5.31)"
+    cat "$TMP/c1"; record FAIL "compile vs vanilla + Codeware ($RS_VER)"
 fi
 
 echo "== 3. compile (all installed mods)"
@@ -144,7 +149,7 @@ EOF
             bad+=("$mod")
         fi
     done < <(grep '^MOD' "$TMP/compat")
-    summary="${#ok[@]} compile with ours [${ok[*]:-}]; ${#broken[@]} outdated for 2.31 on their own [${broken[*]:-}]"
+    summary="${#ok[@]} compile with ours [${ok[*]:-}]; ${#broken[@]} outdated for this game version on their own [${broken[*]:-}]"
     if [[ "$nconf" -eq 0 && ${#bad[@]} -eq 0 ]]; then
         record PASS "Nexus compat: 0 hook conflicts, $nnote replaceMethod notes; $summary"
     else

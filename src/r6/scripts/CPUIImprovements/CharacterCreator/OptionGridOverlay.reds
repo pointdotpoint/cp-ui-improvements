@@ -374,7 +374,9 @@ public class OptionGridOverlay extends inkCustomController {
     }
 
     private func GetCurrent() -> Int32 {
-        return IsDefined(this.m_option) ? Cast<Int32>(this.m_option.currIndex) : -1;
+        let optionIndex = IsDefined(this.m_option) ? Cast<Int32>(this.m_option.currIndex) : -1;
+        let rowIndex = IsDefined(this.m_menu) ? this.m_menu.CCUI_ActiveRowIndex() : -1;
+        return CCUI_CurrentIndex(rowIndex, optionIndex, this.GetCount());
     }
 
     private func PageSize() -> Int32 {

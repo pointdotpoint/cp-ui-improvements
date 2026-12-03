@@ -79,3 +79,21 @@ public func CCUI_Title(info: ref<gameuiCharacterCustomizationInfo>) -> String {
     }
     return StrUpper(title);
 }
+
+// Whether entry `index` can be picked on a row with `count` entries. A row with a single entry
+// has nothing to choose (vanilla shows it as unavailable).
+public func CCUI_CanSelect(index: Int32, count: Int32) -> Bool {
+    return count > 1 && index >= 0 && index < count;
+}
+
+// The entry a grid marks as current: what its row shows, since that's what the player sees and
+// what ◁ ▷ step from; the option's own index only when the row has none.
+public func CCUI_CurrentIndex(rowIndex: Int32, optionIndex: Int32, count: Int32) -> Int32 {
+    if rowIndex >= 0 && rowIndex < count {
+        return rowIndex;
+    }
+    if optionIndex >= 0 && optionIndex < count {
+        return optionIndex;
+    }
+    return -1;
+}

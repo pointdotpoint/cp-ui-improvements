@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Offline compile check against the installed game's vanilla script bundle.
+# Offline compile check against the installed game's vanilla script bundle, with the redscript-cli
+# that matches it (RS_VER, see scripts/lib.sh: 0.5.32 for patch 2.5, 0.5.31 for 2.31).
 #   scripts/check.sh          our sources + Codeware
 #   scripts/check.sh --full   also every installed r6/scripts mod and RED4ext plugin scripts
 #                             (catches conflicts with other mods hooking the same methods)
@@ -9,7 +10,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 source "$ROOT/scripts/lib.sh"
 GAME="${CP2077_DIR:-$HOME/.local/share/Steam/steamapps/common/Cyberpunk 2077}"
-CLI="$ROOT/.tools/redscript-src/target/release/redscript-cli"
+CLI="$ROOT/.tools/$(rs_dir "$RS_VER")/target/release/redscript-cli"
 SRC="$ROOT/src/r6/scripts/CPUIImprovements"
 
 if [[ "${1:-}" == "--log" ]]; then
@@ -18,13 +19,7 @@ if [[ "${1:-}" == "--log" ]]; then
     exit 0
 fi
 
-if [[ ! -x "$CLI" ]]; then
-    echo "building redscript-cli v0.5.31 (matches the game's scc.exe)..."
-    mkdir -p "$ROOT/.tools"
-    [[ -d "$ROOT/.tools/redscript-src" ]] || \
-        git clone -q --depth 1 --branch v0.5.31 https://github.com/jac3km4/redscript.git "$ROOT/.tools/redscript-src"
-    (cd "$ROOT/.tools/redscript-src" && cargo build --release -p redscript-cli)
-fi
+rs_build "$ROOT/.tools" "$RS_VER"
 
 OUT="$(mktemp -d)"
 trap 'rm -rf "$OUT"' EXIT
@@ -43,10 +38,11 @@ fi
 if [[ "${1:-}" != "--full" ]]; then
     if rs_compile "$CLI" "$OUT/log" "${args[@]}" -b "$GAME/r6/cache/final.redscripts" -o "$OUT/final.redscripts"; then
         grep -E "WARN|ERROR" "$OUT/log" || true
-        echo "compile OK"
+        echo "compile OK (redscript $RS_VER)"
         exit 0
     fi
     cat "$OUT/log"
+    rs_hint "$OUT/log" || true
     echo "compile FAILED" >&2
     exit 1
 fi
@@ -54,6 +50,11 @@ fi
 # Some installed mods fail offline (the game resolves extra script paths at launch),
 # so only report diagnostics that point at our files.
 rs_compile "$CLI" "$OUT/log" "${args[@]}" -b "$GAME/r6/cache/final.redscripts" -o "$OUT/final.redscripts" || true
+# A compiler that can't read the bundle reports nothing about our files: that's not a pass.
+if rs_hint "$OUT/log"; then
+    echo "compile FAILED" >&2
+    exit 1
+fi
 ours="$(grep -A4 -E "(ERROR|WARN).*CPUIImprovements" "$OUT/log" || true)"
 others="$(grep -E "ERROR.*At " "$OUT/log" | grep -vc CPUIImprovements || true)"
 if [[ -n "$ours" ]]; then

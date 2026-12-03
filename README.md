@@ -40,7 +40,7 @@ The rows are listed in `CCUI_IsGridSlot` in `GridTargets.reds`:
 - Not supported yet: thumbnails, hotkeys.
 
 ### Requirements
-redscript and Codeware. Optional: HUD Painter, whose colors the mod's UI follows. Tested setup: patch 2.31, redscript 0.5.31, Codeware 1.19.0.
+redscript and Codeware. Optional: HUD Painter, whose colors the mod's UI follows. Tested setup: patch 2.31, redscript 0.5.31, Codeware 1.19.0. Compiles against patch 2.5 (redscript 0.5.32) too.
 
 ### Install / uninstall
 ```sh
@@ -55,8 +55,8 @@ scripts/release-check.sh   # every offline check below, then builds the package;
 scripts/package.sh         # just build + verify dist/CharacterCreatorUIImprovements-<version>.zip
 ```
 `release-check.sh` runs, in order:
-0. **Tooling sanity:** a deliberately broken script must be reported as failing. redscript-cli 0.5.31 exits 0 even on failed builds, so `scripts/lib.sh` judges success by the compiler's output.
-1. **Lint** with redscript 0.5.31.
+0. **Tooling sanity:** an empty script must compile (if not, the compiler doesn't match the game, see `RS_VER` below) and a deliberately broken one must be reported as failing. redscript-cli 0.5.x exits 0 even on failed builds, so `scripts/lib.sh` judges success by the compiler's output.
+1. **Lint** with the redscript matching the game (`RS_VER`).
 2. **Compile** against the vanilla bundle plus Codeware.
 3. **Compile** with every mod installed in the game folder. Only diagnostics in our files count.
 4. **Compile** with the redscript 1.0 preview. Our files must be clean; Codeware 1.19 itself has errors under 1.0.
@@ -72,7 +72,11 @@ scripts/check.sh          # our scripts + Codeware against the vanilla bundle
 scripts/check.sh --full   # plus every installed mod (reports only our diagnostics)
 scripts/check.sh --log    # errors / mod lines from the game's last compile log
 ```
-The first run builds `redscript-cli` v0.5.31 into `.tools/`. That version matches the game's `scc.exe`.
+The first run builds `redscript-cli` into `.tools/`. Its version must match the game's `scc.exe`, or it can't read the game's script bundle ("failed to fill whole buffer"): `RS_VER` picks it, 0.5.32 (patch 2.5) by default. For patch 2.31, point `CP2077_DIR` at a 2.31 install, or at a folder holding its `r6/cache/final.redscripts` and `red4ext/plugins/Codeware/Scripts`:
+
+```bash
+RS_VER=0.5.31 CP2077_DIR=/path/to/game-2.31 scripts/check.sh
+```
 
 ### Code (`src/r6/scripts/CPUIImprovements/CharacterCreator/`)
 - `GridTargets.reds`: which rows get a grid, plus adapters that read switcher and morph entries (count, label, internal name, favorite key, title).
@@ -99,6 +103,7 @@ python3 tests/pager_test.py        # CCUI_PageSlots: which page numbers the foot
 python3 tests/search_order_test.py # favorites-first order, search filter, the page the grid opens on
 python3 tests/pad_grid_test.py     # controller focus: moves, page turns, wrap
 python3 tests/hud_colors_test.py   # HUD Painter preset lookup, fallbacks
+python3 tests/current_index_test.py # a grid pick goes through its row: row, game and highlight agree
 ```
 
 ## License

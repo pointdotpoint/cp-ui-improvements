@@ -55,3 +55,18 @@ Everything above still applies (re-check 1, 2, 5, 7, 9d and 10 on the 1.1.0 buil
 | 19 | Controller, grid: D-pad moves the focus; left / right past the page's first or last tile, and up / down past the top or bottom row, turn the page; A applies; LB / RB page; Y favorites and unfavorites (notice shows); B closes without leaving the creator; X / Y don't confirm or randomize | todo | Watch for the D-pad also moving the vanilla list under the grid. |
 | 20 | Controller + mouse: after using the D-pad, a mouse click on a tile applies it (the focus ends); moving the stick's cursor over a tile moves the focus there | todo | |
 | 21 | HUD Painter: with a non-default preset, the grid, page numbers, footer and `[–]` toggles use its colors (the search box keeps Codeware's own style); hover backgrounds keep text readable. Without HUD Painter, colors are as in 1.0.0 | todo | |
+
+## 1.1.1
+
+Fix for Nexus bug #1148379 (the row kept the old entry after a grid pick). Re-check 1, 2, 5 and 7 on the 1.1.1 build, on patch 2.5. New in 1.1.1:
+
+| # | Scenario | Status | Evidence / notes |
+|---|---|---|---|
+| 22 | Startup line reads `1.1.1 ready`, no redscript error popup | todo | |
+| 23 | Row follows a pick: open Hairstyle's grid, click a tile that isn't the current one. Behind the grid the row's label changes at once; the tile turns cyan and "current #" changes. Close: the row shows the picked entry | todo | |
+| 24 | Arrows step from the pick: after 23, ▷ once shows the entry after the picked one, ◁ once goes back to it; reopening the grid highlights what the row shows | todo | |
+| 25 | Same as 23 and 24 on a morph row (Nose) and one more switcher row (Piercings or Cyberware) | todo | |
+| 26 | 23 and 24 in the New Game creator and at a mirror or ripperdoc | todo | |
+| 27 | Controller: A on a row opens its grid, D-pad to another tile, A applies: row label and highlight follow, B closes, the row keeps the pick | todo | |
+| 28 | Pick, then CONFIRM: the character keeps the picked entry (check in a mirror or photo mode); the footer star still favorites the entry the row shows | todo | |
+| 29 | Picking the same tile twice, and picking quickly one tile after another, leaves the row on the last pick with no stuck "busy" state (presets and RANDOMIZE still respond after closing) | todo | |
