@@ -102,3 +102,17 @@ public func CCUI_CurrentIndex(rowIndex: Int32, optionIndex: Int32, count: Int32)
 public func CCUI_HoldsCamera(open: Bool, slot: CName) -> Bool {
     return open && IsNameValid(slot);
 }
+
+// Whether a view the camera goes to (or is asked to go to) is away from the held one. A view
+// with no name says nothing about where the camera is.
+public func CCUI_IsStrayCamera(open: Bool, held: CName, slot: CName) -> Bool {
+    return CCUI_HoldsCamera(open, held) && IsNameValid(slot) && !Equals(slot, held);
+}
+
+// How many times the grid puts the camera back per pick before it lets something else win.
+public func CCUI_MaxCameraFixes() -> Int32 = 3
+
+// Whether the grid puts the camera back after it went to a view: a stray one, under the limit.
+public func CCUI_CorrectsCamera(open: Bool, held: CName, slot: CName, fixes: Int32) -> Bool {
+    return CCUI_IsStrayCamera(open, held, slot) && fixes < CCUI_MaxCameraFixes();
+}

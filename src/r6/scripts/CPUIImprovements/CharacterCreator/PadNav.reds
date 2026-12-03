@@ -52,6 +52,11 @@ public class CCUIPadInput extends ScriptableService {
             .GetService(n"CPUIImprovements.CharacterCreator.CCUIPadInput") as CCUIPadInput;
     }
 
+    // The appearance menu that last built its list (null once it's gone).
+    public func Menu() -> wref<characterCreationBodyMorphMenu> {
+        return this.m_menu;
+    }
+
     public func Attach(menu: ref<characterCreationBodyMorphMenu>) {
         this.m_menu = menu;
         if !this.m_registered {

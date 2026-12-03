@@ -20,6 +20,14 @@ private let m_ccuiActiveRow: wref<characterCreationBodyMorphOption>;
 @addField(characterCreationBodyMorphMenu)
 private let m_ccuiCameraSlot: CName;
 
+// The view the creator's preview last reported (its OnSetCameraSetupEvent), and how many
+// times the grid has put the camera back since it opened or since the last pick.
+@addField(characterCreationBodyMorphMenu)
+private let m_ccuiCameraNow: CName;
+
+@addField(characterCreationBodyMorphMenu)
+private let m_ccuiCameraFixes: Int32;
+
 @addField(characterCreationBodyMorphMenu)
 private let m_ccuiOverlay: ref<OptionGridOverlay>;
 
@@ -151,6 +159,9 @@ public func CCUI_OpenFor(option: wref<CharacterCustomizationOption>, row: wref<c
     this.m_ccuiOverlay.Open(option);
     this.m_scrollController.SetInputDisabled(true);
     this.m_ccuiCameraSlot = this.GetSlotName(option);
+    this.m_ccuiCameraFixes = 0;
+    this.m_ccuiCameraHoldQueued = false;
+    CCUI_Log(s"camera: grid \(NameToString(option.info.uiSlot)) holds \(NameToString(this.m_ccuiCameraSlot)) (camera at \(NameToString(this.m_ccuiCameraNow)))");
     this.RequestCameraChange(this.m_ccuiCameraSlot);
 }
 
@@ -165,10 +176,14 @@ public func CCUI_Close() {
     this.m_ccuiCameraSlot = n"None";
 }
 
-// While a grid is open the camera stays on its row's view. A pick can make the game update
-// other rows (a hairstyle brings its own color rows), and vanilla moves the camera to each
-// updated row's view when it isn't busy, so the camera would swing away and come back on the
-// next pick. Called after every vanilla handler that can move it with a grid open.
+// While a grid is open the camera stays on its row's view. Three layers, because the 1.1.1
+// test build that only had the first still zoomed out and in on some hairstyle picks:
+// 1. After every vanilla handler that can move the camera, ask for the grid's view again.
+// 2. Vanilla's own move to another row's view is skipped at the source (OnSliderChange below),
+//    and rows under the grid don't move it on hover (OnHoverOverOption below).
+// 3. Whatever else moves it (the game itself, a delayed request, another mod), the creator's
+//    preview reports the new view (OnSetCameraSetupEvent) and the grid puts it back on the
+//    next frame, a few times at most per pick so it can't fight something forever.
 @addMethod(characterCreationBodyMorphMenu)
 private func CCUI_HoldCamera() {
     if CCUI_HoldsCamera(this.CCUI_IsOpen(), this.m_ccuiCameraSlot) {
@@ -176,8 +191,24 @@ private func CCUI_HoldCamera() {
     }
 }
 
+// Vanilla moves the camera to the changed row's view when the menu isn't busy, and also runs
+// this when the game updates a row after a pick. With a grid open and another row's view, the
+// menu is marked busy first, as vanilla itself would mark it: vanilla then skips only its camera
+// move and still applies the change, and the busy state ends as it would have.
 @wrapMethod(characterCreationBodyMorphMenu)
 protected cb func OnSliderChange(widget: wref<inkWidget>) -> Bool {
+    if this.CCUI_IsOpen() {
+        let row = widget.GetController() as characterCreationBodyMorphOption;
+        if IsDefined(row) && IsDefined(row.GetSelectorOption()) {
+            let slot = this.GetSlotName(row.GetSelectorOption());
+            let available = Equals(this.m_busySwitchingAppearance, BusySwitchingReason.AVAILABLE);
+            CCUI_Log(s"camera: row \(NameToString(row.GetSelectorOption().info.uiSlot)) changed, its view \(NameToString(slot)), busy=\(EnumInt(this.m_busySwitchingAppearance)), grid holds \(NameToString(this.m_ccuiCameraSlot))");
+            if available && CCUI_IsStrayCamera(true, this.m_ccuiCameraSlot, slot) {
+                CCUI_Log(s"camera: skipped vanilla's move to \(NameToString(slot))");
+                this.m_busySwitchingAppearance = BusySwitchingReason.SWAPPING;
+            }
+        }
+    }
     let result = wrappedMethod(widget);
     this.CCUI_HoldCamera();
     return result;
@@ -194,7 +225,74 @@ protected cb func OnColorChange(widget: wref<inkWidget>) -> Bool {
 @wrapMethod(characterCreationBodyMorphMenu)
 public final func RefreshList() -> Void {
     wrappedMethod();
+    if this.CCUI_IsOpen() {
+        CCUI_Log(s"camera: list refreshed with the grid open (default view \(NameToString(this.m_defaultPreviewSlot)))");
+    }
     this.CCUI_HoldCamera();
+}
+
+// The rows are under the grid while it's open; vanilla's hover move is a delayed request, which
+// would land after any hold, so it isn't made at all.
+@wrapMethod(characterCreationBodyMorphMenu)
+protected cb func OnHoverOverOption(e: ref<inkPointerEvent>) -> Bool {
+    if this.CCUI_IsOpen() {
+        CCUI_Log("camera: ignored a row hover under the grid");
+        return false;
+    }
+    return wrappedMethod(e);
+}
+
+// The creator's preview (also at mirrors and ripperdocs) hears of every camera view change
+// here, whatever asked for it; vanilla poses V for the view. The menu showing the grid is the
+// one the pad service is attached to (PadNav.reds).
+@wrapMethod(inkCharacterCreationPuppetPreviewGameController)
+protected cb func OnSetCameraSetupEvent(index: Uint32, slotName: CName) -> Bool {
+    let result = wrappedMethod(index, slotName);
+    CCUI_Log(s"camera: preview set to \(NameToString(slotName)) (#\(index))");
+    let pad = CCUIPadInput.Get();
+    if IsDefined(pad) {
+        let menu = pad.Menu();
+        if IsDefined(menu) {
+            menu.CCUI_CameraReported(slotName);
+        }
+    }
+    return result;
+}
+
+// From the creator's preview each time the camera goes to a view.
+@addMethod(characterCreationBodyMorphMenu)
+public func CCUI_CameraReported(slot: CName) {
+    this.m_ccuiCameraNow = slot;
+    if !CCUI_HoldsCamera(this.CCUI_IsOpen(), this.m_ccuiCameraSlot) {
+        return;
+    }
+    CCUI_Log(s"camera: preview went to \(NameToString(slot)), grid holds \(NameToString(this.m_ccuiCameraSlot)), busy=\(EnumInt(this.m_busySwitchingAppearance))");
+    // Not from inside the preview's own camera change: on the next frame, once.
+    if CCUI_IsStrayCamera(true, this.m_ccuiCameraSlot, slot) && !this.m_ccuiCameraHoldQueued {
+        this.m_ccuiCameraHoldQueued = true;
+        this.QueueEvent(new CCUICameraHoldEvent());
+    }
+}
+
+// Queued by CCUI_CameraReported when the camera left the open grid's view.
+public class CCUICameraHoldEvent extends Event {}
+
+@addField(characterCreationBodyMorphMenu)
+private let m_ccuiCameraHoldQueued: Bool;
+
+// Puts the camera back if it's still away (a hold may have done it already); counts only
+// the put-backs it makes.
+@addMethod(characterCreationBodyMorphMenu)
+protected cb func OnCCUICameraHold(evt: ref<CCUICameraHoldEvent>) -> Bool {
+    this.m_ccuiCameraHoldQueued = false;
+    if CCUI_CorrectsCamera(this.CCUI_IsOpen(), this.m_ccuiCameraSlot, this.m_ccuiCameraNow, this.m_ccuiCameraFixes) {
+        this.m_ccuiCameraFixes += 1;
+        CCUI_Log(s"camera: put back on \(NameToString(this.m_ccuiCameraSlot)) from \(NameToString(this.m_ccuiCameraNow)) (\(this.m_ccuiCameraFixes)/\(CCUI_MaxCameraFixes()))");
+        this.RequestCameraChange(this.m_ccuiCameraSlot);
+    } else if CCUI_IsStrayCamera(this.CCUI_IsOpen(), this.m_ccuiCameraSlot, this.m_ccuiCameraNow) {
+        CCUI_Log(s"camera: left on \(NameToString(this.m_ccuiCameraNow)) after \(this.m_ccuiCameraFixes) put-backs since the last pick");
+    }
+    return true;
 }
 
 // The entry the open grid's row shows, or -1 without a usable row.
@@ -219,6 +317,8 @@ public func CCUI_Apply(index: Int32) {
     if index == current || !CCUI_CanSelect(index, count) {
         return;
     }
+    // A new pick: the camera hold may put the camera back again.
+    this.m_ccuiCameraFixes = 0;
     if !IsDefined(this.m_ccuiActiveRow) || !this.m_ccuiActiveRow.CCUI_Select(index) {
         // No row to go through: tell the game directly, as OnSliderChange would.
         CCUI_Log("apply without a row");

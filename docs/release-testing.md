@@ -73,3 +73,12 @@ Fix for Nexus bug #1148379 (the row kept the old entry after a grid pick). Re-ch
 | 30 | Search keeps focus: open a grid, click the search box, type a 4-letter word at normal speed without clicking again. Every letter lands in the box and the grid filters after each. Repeat with the Identity studio's "game's own editor" open, where 1.1.1's first build lost the focus | pass | #138 with the Identity studio's "game's own editor"; user: "yes the Char Creator changes mostly worked except the zooming in and out when changing to random hairstyles" |
 | 31 | Leaving the search still works: Esc leaves the box (grid stays, filter stays) and a second Esc closes the grid; Enter leaves the box; after either, R and F act on the menu again only once the grid is closed, and typing no longer goes to the box. A click on a tile leaves the box and applies the tile. X clears | todo | |
 | 32 | Camera stays put: open the Hairstyle grid and click five different tiles, a few seconds apart, including modded hairs. The camera stays on V's head the whole time: no zoom out or in between picks. Same on Nose (stays on the nose view). After closing the grid, hovering other rows moves the camera as in vanilla, and a preset or RANDOMIZE goes to the default view | partial (#138) | Shipped in 1.1.1 as "reduces". User: "mostly worked except the zooming in and out when changing to random hairstyles" (Identity studio, game's own editor, mirror). The second hold goes to 1.1.2 (branch `camera-v2-1.1.2`) |
+
+## 1.1.2 (camera hold v2, branch `camera-v2-1.1.2`)
+
+Retest row 32 on the 1.1.2 build, then:
+
+| # | Scenario | Status | Evidence / notes |
+|---|---|---|---|
+| 33 | Camera, same as 32 with the controller and a long jump: pick a vanilla hair, then a modded hair at the end of the list, then back, 10 picks in all; with the DEBUG build, `gamelog.log` shows `camera:` lines, and any `preview went to <view>` other than `UI_Hairs` is followed by `put back on UI_Hairs` | todo | |
+| 34 | Vanilla unchanged with the grid closed: ◁ ▷ on Hairstyle keep the camera on the hair; hovering Eyes / Nose moves it there; RANDOMIZE goes to the default view and still works (presets too, in New Game) | todo | |
