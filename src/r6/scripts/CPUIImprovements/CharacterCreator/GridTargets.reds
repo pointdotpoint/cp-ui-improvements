@@ -3,7 +3,7 @@
 // the colour rows, which have the game's own swatch grid, and 'Selector' for everything else.
 // Every Selector row with something to choose gets a grid, whatever mod added it. Its entries
 // are switcher options (gameuiSwitcherInfo.options), morphs (gameuiMorphInfo.morphNames) or
-// appearance definitions (gameuiAppearanceInfo.definitions: skin type, scars, teeth, ...).
+// appearance definitions (gameuiAppearanceInfo.definitions: scars, teeth, ...).
 module CPUIImprovements.CharacterCreator
 
 // The fewest entries a row needs to get a grid.
@@ -29,13 +29,13 @@ public func CCUI_RowKeyOf(info: ref<gameuiCharacterCustomizationInfo>) -> CName 
     return IsDefined(info) ? CCUI_RowKey(info.uiSlot, info.name) : n"None";
 }
 
-// Whether a row may take `key`: not while another row (another internal name) with a grid
-// holds it. `keys` and `names` are the rows that already have a grid. A row that can't be
-// told apart stays vanilla.
-public func CCUI_KeyIsFree(keys: array<CName>, names: array<CName>, key: CName, name: CName) -> Bool {
+// Whether a row may take `key`: not while another row holds it. `keys` are held by the rows
+// that got a grid so far, `place` is this row's own place among them (-1: none yet). A row that
+// can't be told apart stays vanilla.
+public func CCUI_KeyIsFree(keys: array<CName>, key: CName, place: Int32) -> Bool {
     let i = 0;
-    while i < ArraySize(keys) && i < ArraySize(names) {
-        if Equals(keys[i], key) && NotEquals(names[i], name) {
+    while i < ArraySize(keys) {
+        if i != place && Equals(keys[i], key) {
             return false;
         }
         i += 1;

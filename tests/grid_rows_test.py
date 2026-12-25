@@ -7,7 +7,7 @@ morph rows (morphNames), switcher rows (options) and appearance rows without thu
 (definitions). Colour rows (appearance with thumbnails, vanilla's 'ColorPicker') never do.
 A row is keyed by its uiSlot, or by its internal name when it has none, so the nine rows that
 had a grid up to 1.1.2 keep their keys and players keep their favorites. Two visible rows with
-the same key and different names: the second stays vanilla. Mutations of the port must be
+the same key: the second stays vanilla (rows that change later: late_grid_test.py). Mutations of the port must be
 caught. Keep in step with the .reds logic.
 """
 import itertools
@@ -59,14 +59,11 @@ def row_key(ui_slot, name, mutation=None):
         return NONE
     return name
 
-def key_is_free(keys, names, key, name, mutation=None):
-    """keys/names: the rows already given a grid in this list."""
+def key_is_free(keys, key, place, mutation=None):
+    """keys: held by the rows given a grid so far; place: this row's own place among them, or -1."""
     if mutation == "always_free":
         return True
-    for k, n in zip(keys, names):
-        if k == key and (n != name) != (mutation == "same_name_clashes"):
-            return False
-    return True
+    return not any(k == key and (i != place or mutation == "own_key_clashes") for i, k in enumerate(keys))
 
 def favorite_key(info, i, mutation=None):
     name = entry_name(info, i, mutation)
@@ -88,7 +85,7 @@ def build(rows, mutation=None):
         if not gets_grid(uses_color_picker(r["kind"], r["useThumbnails"]), count, mutation):
             continue
         key = row_key(r["uiSlot"], r["name"], mutation)
-        if not is_valid(key) or not key_is_free(keys, names, key, r["name"], mutation):
+        if not is_valid(key) or not key_is_free(keys, key, -1, mutation):
             continue
         keys.append(key)
         names.append(r["name"])
@@ -109,19 +106,19 @@ def run(mutation=None):
     # 2. Every kind of Selector row, with and without a uiSlot; colour rows never.
     e3 = ["a", "b", "c"]
     rows = [info("morph", "eyes", "eyes", e3), info("switcher", "eyebrows", "eyebrows", e3),
-            info("appearance", "skin_type", "skin_type", e3),
+            info("appearance", "scars", "scars", e3),
             info("appearance", "eyes_color", "eyes_color", e3, use_thumbnails=True),
             info("switcher", NONE, "some_mod_section", e3),
             info("morph", "breast", "breast", ["only"]),
             info("appearance", "teeth", "teeth", ["x", "y"])]
     got = build(rows, m)
-    want = [("eyes", "eyes"), ("eyebrows", "eyebrows"), ("skin_type", "skin_type"),
+    want = [("eyes", "eyes"), ("eyebrows", "eyebrows"), ("scars", "scars"),
             ("some_mod_section", "some_mod_section"), ("teeth", "teeth")]
     if got != want:
         return ("build", got)
     # 3. The appearance adapter reads definitions.
-    skin = rows[2]
-    if entry_count(skin, m) != 3 or entry_name(skin, 1, m) != "b" or entry_name(skin, 3, m) != NONE:
+    scars = rows[2]
+    if entry_count(scars, m) != 3 or entry_name(scars, 1, m) != "b" or entry_name(scars, 3, m) != NONE:
         return ("appearance adapter",)
     # 4. Legacy rows: same row key and favorite keys as 1.1.1, whatever their internal name.
     for kind, slot in LEGACY:
@@ -136,19 +133,19 @@ def run(mutation=None):
         return ("name fallback",)
     if favorite_key(mod_row, 0, m) != "some_mod_section:a":
         return ("favorite key without uiSlot",)
-    # 6. Key clash: the second row stays vanilla; the same row again does not clash.
+    # 6. Key clash: the second row stays vanilla; a row does not clash with its own key.
     clash = [info("switcher", "piercings", "piercings_a", e3), info("switcher", "piercings", "piercings_b", e3),
              info("morph", "nose", "nose", e3)]
     if build(clash, m) != [("piercings", "piercings_a"), ("nose", "nose")]:
         return ("clash", build(clash, m))
-    if not key_is_free(["nose"], ["nose"], "nose", "nose", m) or not key_is_free([], [], "nose", "nose", m):
-        return ("same row is free",)
-    if key_is_free(["nose", "ear"], ["nose", "ear"], "ear", "other", m):
+    if not key_is_free(["nose"], "nose", 0, m) or not key_is_free([], "nose", -1, m):
+        return ("own key is free",)
+    if key_is_free(["nose", "ear"], "ear", 0, m) or key_is_free(["nose", "ear"], "ear", -1, m):
         return ("clash later in the list",)
     return None
 
 MUTATIONS = ["single_entry", "three_entries", "color_rows", "no_appearance", "name_first",
-             "no_fallback", "always_free", "same_name_clashes"]
+             "no_fallback", "always_free", "own_key_clashes"]
 
 if __name__ == "__main__":
     failure = run()

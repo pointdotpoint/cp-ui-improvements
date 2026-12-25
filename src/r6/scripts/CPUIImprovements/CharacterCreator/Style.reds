@@ -85,6 +85,10 @@ public func CCUI_SetTint(widget: wref<inkWidget>, color: HDRColor) {
     }
 }
 
+// The height of a box for one line of text: a line of the game's Rajdhani font is 1.276 times its
+// size high, and a text with a DotsEnd overflow drops a line taller than its box.
+public func CCUI_LineBox(size: Int32) -> Float = Cast<Float>(size) * 1.4
+
 public func CCUI_MakeText(text: String, size: Int32, style: CName, color: HDRColor) -> ref<inkText> {
     let t = new inkText();
     t.SetFontFamily("base\\gameplay\\gui\\fonts\\raj\\raj.inkfontfamily");

@@ -159,6 +159,21 @@ public class OptionRowCollapser extends IScriptable {
         this.m_toggle.SetMargin(inkMargin(30.0, centerY - 18.0, 0.0, 0.0));
     }
 
+    public func IsFor(root: wref<inkWidget>) -> Bool {
+        return IsDefined(this.m_root) && this.m_root == root;
+    }
+
+    // A widget added to a row that may be minimized: it hides with the others and comes back
+    // with them. (Expanded, Apply finds it by itself the next time.)
+    public func Adopt(child: ref<inkWidget>) {
+        if !this.m_collapsed {
+            return;
+        }
+        ArrayPush(this.m_saved, CCUI_SavedChild(child, child.GetOpacity(), child.IsInteractive()));
+        child.SetOpacity(0.0);
+        child.SetInteractive(false);
+    }
+
     protected cb func OnToggleRelease(e: ref<inkPointerEvent>) -> Bool {
         if e.IsAction(n"click") {
             this.Apply(!this.m_collapsed);
@@ -193,6 +208,15 @@ private func CCUI_AttachCollapse(row: wref<inkWidget>, key: CName) {
     let collapser = OptionRowCollapser.Attach(row, key);
     if IsDefined(collapser) {
         ArrayPush(this.m_ccuiRows, collapser);
+    }
+}
+
+@addMethod(characterCreationBodyMorphMenu)
+public func CCUI_AdoptIntoCollapse(row: wref<inkWidget>, child: ref<inkWidget>) {
+    for collapser in this.m_ccuiRows {
+        if collapser.IsFor(row) {
+            collapser.Adopt(child);
+        }
     }
 }
 

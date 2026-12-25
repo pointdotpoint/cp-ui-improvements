@@ -187,7 +187,7 @@ public class OptionGridOverlay extends inkCustomController {
         title.SetLetterCase(textLetterCase.UpperCase);
         title.SetAnchor(inkEAnchor.TopLeft);
         title.SetFitToContent(false);
-        title.SetSize(Vector2(textW, 70.0));
+        title.SetSize(Vector2(textW, CCUI_LineBox(56)));
         title.SetOverflowPolicy(textOverflowPolicy.DotsEnd);
         title.Reparent(header);
 

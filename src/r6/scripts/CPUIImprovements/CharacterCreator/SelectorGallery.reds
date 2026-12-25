@@ -5,6 +5,7 @@
 module CPUIImprovements.CharacterCreator
 import Codeware.UI.*
 
+// The row has its grid now (its ▦ shows).
 @addField(characterCreationBodyMorphOption)
 private let m_ccuiGallery: Bool;
 
@@ -14,28 +15,111 @@ private let m_ccuiGridHovered: Bool;
 @addField(characterCreationBodyMorphOption)
 private let m_ccuiMenu: wref<characterCreationBodyMorphMenu>;
 
+// Vanilla's layout, put back when the row loses its grid.
+@addField(characterCreationBodyMorphOption)
+private let m_ccuiLeftWidth: Float;
+
+@addField(characterCreationBodyMorphOption)
+private let m_ccuiRightWidth: Float;
+
+@addField(characterCreationBodyMorphOption)
+private let m_ccuiArrowsMargin: inkMargin;
+
+// Every Selector row reports the options it gets from here on.
 @addMethod(characterCreationBodyMorphOption)
-public func CCUI_EnableGallery(menu: ref<characterCreationBodyMorphMenu>) {
-    if this.m_ccuiGallery {
+public func CCUI_Track(menu: ref<characterCreationBodyMorphMenu>) {
+    this.m_ccuiMenu = menu;
+}
+
+@addMethod(characterCreationBodyMorphOption)
+public func CCUI_HasGrid() -> Bool {
+    return this.m_ccuiGallery;
+}
+
+// How many entries the row can step through now: none once vanilla took its option away
+// (ResetOption clears the infos but keeps the option).
+@addMethod(characterCreationBodyMorphOption)
+public func CCUI_EntriesNow() -> Int32 {
+    if IsDefined(this.m_morphInfo) {
+        return CCUI_EntryCount(this.m_morphInfo);
+    }
+    if IsDefined(this.m_switcherInfo) {
+        return CCUI_EntryCount(this.m_switcherInfo);
+    }
+    if IsDefined(this.m_appearanceInfo) {
+        return CCUI_EntryCount(this.m_appearanceInfo);
+    }
+    return 0;
+}
+
+@wrapMethod(characterCreationBodyMorphOption)
+public final func SetOption(const option: wref<CharacterCustomizationOption>) -> Void {
+    wrappedMethod(option);
+    if IsDefined(this.m_ccuiMenu) {
+        this.m_ccuiMenu.CCUI_OnRowOption(this);
+    }
+}
+
+@wrapMethod(characterCreationBodyMorphOption)
+public final func ResetOption() -> Void {
+    wrappedMethod();
+    if IsDefined(this.m_ccuiMenu) {
+        this.m_ccuiMenu.CCUI_OnRowOption(this);
+    }
+}
+
+// Shows the row as ◁ ▦ ▷ or as vanilla's ◁ ▷.
+@addMethod(characterCreationBodyMorphOption)
+public func CCUI_SetGallery(on: Bool) {
+    if Equals(this.m_ccuiGallery, on) {
         return;
     }
-    this.m_ccuiGallery = true;
-    this.m_ccuiMenu = menu;
-
     let root = this.GetRootCompoundWidget();
     let left = root.GetWidget(n"hitAreaLeft");
     let right = root.GetWidget(n"hitAreaRight");
+    let arrows = root.GetWidget(n"arrows");
+    let btn = root.GetWidget(n"ccuiGridButton");
+    this.m_ccuiGallery = on;
+    if !on {
+        this.m_ccuiGridHovered = false;
+        if IsDefined(btn) {
+            btn.SetVisible(false);
+        }
+        if IsDefined(left) {
+            left.SetWidth(this.m_ccuiLeftWidth);
+        }
+        if IsDefined(right) {
+            right.SetWidth(this.m_ccuiRightWidth);
+        }
+        if IsDefined(arrows) {
+            arrows.SetMargin(this.m_ccuiArrowsMargin);
+        }
+        inkImageRef.SetTexturePart(this.m_selectorTexture, CCUI_OptionPart(inkImageRef.GetTexturePart(this.m_selectorTexture)));
+        inkImageRef.SetTexturePart(this.m_arrowsTexture, CCUI_OptionPart(inkImageRef.GetTexturePart(this.m_arrowsTexture)));
+        return;
+    }
     if IsDefined(left) {
+        this.m_ccuiLeftWidth = left.GetWidth();
         left.SetWidth(300.0);
     }
     if IsDefined(right) {
+        this.m_ccuiRightWidth = right.GetWidth();
         right.SetWidth(310.0);
     }
-    let arrows = root.GetWidget(n"arrows");
     if IsDefined(arrows) {
+        this.m_ccuiArrowsMargin = arrows.GetMargin();
         arrows.SetMargin(inkMargin(0.0, 0.0, 0.0, 15.0));
     }
+    if IsDefined(btn) {
+        btn.SetVisible(true);
+    } else {
+        this.CCUI_AddGridButton(root);
+    }
+    this.CCUI_Remap();
+}
 
+@addMethod(characterCreationBodyMorphOption)
+private func CCUI_AddGridButton(root: ref<inkCompoundWidget>) {
     let btn = new inkCanvas();
     btn.SetName(n"ccuiGridButton");
     btn.SetAnchor(inkEAnchor.BottomCenter);
@@ -58,7 +142,10 @@ public func CCUI_EnableGallery(menu: ref<characterCreationBodyMorphMenu>) {
     root.RegisterToCallback(n"OnEnter", this, n"CCUI_OnRowEnter");
     root.RegisterToCallback(n"OnLeave", this, n"CCUI_OnRowLeave");
 
-    this.CCUI_Remap();
+    // A row minimized before it got its grid: the new button must hide with the rest.
+    if IsDefined(this.m_ccuiMenu) {
+        this.m_ccuiMenu.CCUI_AdoptIntoCollapse(root, btn);
+    }
 }
 
 @addMethod(characterCreationBodyMorphOption)
@@ -149,18 +236,39 @@ private func CCUI_Remap() {
         inkImageRef.SetTexturePart(this.m_arrowsTexture, n"arrow_gal_centre");
         return;
     }
-    let cell = NameToString(inkImageRef.GetTexturePart(this.m_selectorTexture));
-    if StrBeginsWith(cell, "cell_option_") {
-        inkImageRef.SetTexturePart(this.m_selectorTexture, StringToName("cell_gallery_" + StrAfterFirst(cell, "cell_option_")));
+    inkImageRef.SetTexturePart(this.m_selectorTexture, CCUI_GalleryPart(inkImageRef.GetTexturePart(this.m_selectorTexture)));
+    inkImageRef.SetTexturePart(this.m_arrowsTexture, CCUI_GalleryPart(inkImageRef.GetTexturePart(this.m_arrowsTexture)));
+}
+
+// The three-part (gallery) twin of a two-part row texture; any other part as it is.
+public func CCUI_GalleryPart(part: CName) -> CName {
+    switch part {
+        case n"arrows_idle":
+            return n"arrow_gal_idle";
+        case n"arrow_left":
+            return n"arrow_gal_left";
+        case n"arrow_right":
+            return n"arrow_gal_right";
     }
-    let arrow = inkImageRef.GetTexturePart(this.m_arrowsTexture);
-    if Equals(arrow, n"arrows_idle") {
-        inkImageRef.SetTexturePart(this.m_arrowsTexture, n"arrow_gal_idle");
-    } else if Equals(arrow, n"arrow_left") {
-        inkImageRef.SetTexturePart(this.m_arrowsTexture, n"arrow_gal_left");
-    } else if Equals(arrow, n"arrow_right") {
-        inkImageRef.SetTexturePart(this.m_arrowsTexture, n"arrow_gal_right");
+    let name = NameToString(part);
+    return StrBeginsWith(name, "cell_option_") ? StringToName("cell_gallery_" + StrAfterFirst(name, "cell_option_")) : part;
+}
+
+// And back. The ▦'s own hover parts have no twin and become the idle ones.
+public func CCUI_OptionPart(part: CName) -> CName {
+    switch part {
+        case n"arrow_gal_idle":
+        case n"arrow_gal_centre":
+            return n"arrows_idle";
+        case n"arrow_gal_left":
+            return n"arrow_left";
+        case n"arrow_gal_right":
+            return n"arrow_right";
+        case n"cell_gallery_centre":
+            return n"cell_option_idle";
     }
+    let name = NameToString(part);
+    return StrBeginsWith(name, "cell_gallery_") ? StringToName("cell_option_" + StrAfterFirst(name, "cell_gallery_")) : part;
 }
 
 @addMethod(characterCreationBodyMorphOption)
