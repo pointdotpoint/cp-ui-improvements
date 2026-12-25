@@ -88,7 +88,7 @@ Retest row 32 on the 1.1.2 build, then:
 
 ## 1.2.0 (F40: a grid on every Selector row)
 
-Rows 10 and the "Per row" table above describe the nine-row builds. From 1.2.0 only the color rows and voice tone have no grid. Use the DEBUG build for 38-41: each row writes `row <name> slot=<uiSlot> kind=<...> entries=<n> current=<i> grid=<yes|no:reason>` to `gamelog.log` when the list is built.
+Rows 10 and the "Per row" table above describe the nine-row builds. From 1.2.0 only the color rows and voice tone have no grid. Use the DEBUG build for 38-41: each row writes `row <name> key=<row key> slot=<uiSlot> kind=<...> entries=<n> current=<i> grid=<yes|no:reason>` to `gamelog.log` when the list is built.
 
 | # | Scenario | Status | Evidence / notes |
 |---|---|---|---|

@@ -333,7 +333,7 @@ public class OptionGridOverlay extends inkCustomController {
     public func Open(option: wref<CharacterCustomizationOption>) {
         this.m_option = option;
         let count = this.GetCount();
-        CCUI_Log(s"open \(NameToString(option.info.uiSlot)): \(count) entries, current=\(this.GetCurrent())");
+        CCUI_Log(s"open \(NameToString(CCUI_RowKeyOf(option.info))): \(count) entries, current=\(this.GetCurrent())");
         if count <= 0 {
             return;
         }

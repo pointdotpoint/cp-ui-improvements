@@ -83,7 +83,7 @@ public final func CreateEntry(const option: ref<CharacterCustomizationOption>) -
             grid = "no:not a selector row";
         }
     }
-    CCUI_Log(s"row \(NameToString(option.info.name)) slot=\(NameToString(option.info.uiSlot)) kind=\(CCUI_KindName(option.info)) entries=\(count) current=\(option.currIndex) grid=\(grid)");
+    CCUI_Log(s"row \(NameToString(option.info.name)) key=\(NameToString(key)) slot=\(NameToString(option.info.uiSlot)) kind=\(CCUI_KindName(option.info)) entries=\(count) current=\(option.currIndex) grid=\(grid)");
     // Every row can be minimized; keyed by the option's internal name (unique, unlike uiSlot).
     this.CCUI_AttachCollapse(widget, option.info.name);
     return widget;
@@ -338,7 +338,7 @@ public func CCUI_Apply(index: Int32) {
     }
     let count = CCUI_EntryCount(option.info);
     let current = CCUI_CurrentIndex(this.CCUI_ActiveRowIndex(), Cast<Int32>(option.currIndex), count);
-    CCUI_Log(s"apply \(NameToString(option.info.uiSlot)) #\(index) (current=\(current), row=\(this.CCUI_ActiveRowIndex()), busy=\(EnumInt(this.m_busySwitchingAppearance)), finalized=\(this.m_updatingFinalizedState))");
+    CCUI_Log(s"apply \(NameToString(CCUI_RowKeyOf(option.info))) #\(index) (current=\(current), row=\(this.CCUI_ActiveRowIndex()), busy=\(EnumInt(this.m_busySwitchingAppearance)), finalized=\(this.m_updatingFinalizedState))");
     if index == current || !CCUI_CanSelect(index, count) {
         return;
     }
