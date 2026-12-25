@@ -1,5 +1,12 @@
 # Changelog
 
+## Character Creator UI Improvements 1.1.2
+
+- Fixed: Esc did nothing while the pointer was over a tile, a button or the dimmed area around the grid. It now closes the grid wherever the pointer is; so do B on a controller and a right click.
+- Fixed: Esc in the search box closed the whole grid. It now only leaves the box (the filter stays); a second Esc closes the grid.
+- Changed: more is done against the camera zooming out and back in on some hairstyle picks. While a grid is open, the rows under it no longer move the camera, and if something else moves it, the mod asks for that row's view again. In testing on 2.51 the camera stayed on V's head through 21 hairstyle changes. It never strayed there, so asking for the view again hasn't been seen working yet. With the grid closed the camera works as in the base game.
+- Tested on game patch 2.51 (redscript 0.5.32, Codeware 1.22.3) and 2.5 (Codeware 1.21.4). Also compiles on 2.31.
+
 ## Character Creator UI Improvements 1.1.1
 
 - Fixed: after picking an entry in a grid, the row in the list could keep showing the old entry, and ◁ ▷ stepped on from the old one (Nexus bug #1148379). A pick now goes through the row itself, exactly like a ◁ ▷ step, instead of waiting for the game to report the change back.

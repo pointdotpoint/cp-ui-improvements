@@ -455,8 +455,10 @@ public class OptionGridOverlay extends inkCustomController {
 
     // The player leaves the box.
     public func BlurSearch() {
+        // Also when the box was about to take a lost focus back (RestoreSearchFocus).
+        let leaving = this.m_keepSearchFocus || this.IsSearchFocused();
         this.m_keepSearchFocus = false;
-        if this.IsSearchFocused() && IsDefined(this.m_menu) {
+        if leaving && IsDefined(this.m_menu) {
             this.m_menu.RequestSetFocus(null);
         }
     }
@@ -498,6 +500,7 @@ public class OptionGridOverlay extends inkCustomController {
         }
         if evt.IsAction(n"back") {
             // Esc leaves the box (and keeps the filter); it doesn't close the grid.
+            CCUI_Log("back: left the search box");
             this.BlurSearch();
             this.m_typing = false;
             return true;
@@ -994,8 +997,14 @@ public class OptionGridOverlay extends inkCustomController {
     }
 
     // ---- callbacks ----
+    // A widget under the pointer gets every key's release before the menu does. Those here keep
+    // them from the option list and the menu, except "back" (Esc, B, right click): the menu
+    // closes the grid or leaves the search box with it, wherever the pointer is.
 
     protected cb func OnTileRelease(e: ref<inkPointerEvent>) -> Bool {
+        if CCUI_IsBack(e) {
+            return false;
+        }
         if Equals(e.GetTarget().GetName(), n"star") {
             return false;
         }
@@ -1012,6 +1021,9 @@ public class OptionGridOverlay extends inkCustomController {
     }
 
     protected cb func OnStarRelease(e: ref<inkPointerEvent>) -> Bool {
+        if CCUI_IsBack(e) {
+            return false;
+        }
         if e.IsAction(n"click") && !this.m_padActive {
             this.ToggleFavorite(CCUI_TileIndex(e.GetCurrentTarget().GetParentWidget()));
         }
@@ -1020,6 +1032,9 @@ public class OptionGridOverlay extends inkCustomController {
     }
 
     protected cb func OnFavCurrentRelease(e: ref<inkPointerEvent>) -> Bool {
+        if CCUI_IsBack(e) {
+            return false;
+        }
         if e.IsAction(n"click") {
             this.ToggleFavorite(this.GetCurrent());
         }
@@ -1090,6 +1105,9 @@ public class OptionGridOverlay extends inkCustomController {
     }
 
     protected cb func OnPrevRelease(e: ref<inkPointerEvent>) -> Bool {
+        if CCUI_IsBack(e) {
+            return false;
+        }
         if e.IsAction(n"click") {
             this.ChangePage(this.m_page - 1);
         }
@@ -1098,6 +1116,9 @@ public class OptionGridOverlay extends inkCustomController {
     }
 
     protected cb func OnNextRelease(e: ref<inkPointerEvent>) -> Bool {
+        if CCUI_IsBack(e) {
+            return false;
+        }
         if e.IsAction(n"click") {
             this.ChangePage(this.m_page + 1);
         }
@@ -1106,6 +1127,9 @@ public class OptionGridOverlay extends inkCustomController {
     }
 
     protected cb func OnPageNumberRelease(e: ref<inkPointerEvent>) -> Bool {
+        if CCUI_IsBack(e) {
+            return false;
+        }
         if e.IsAction(n"click") {
             let page = CCUI_IndexFromName(e.GetCurrentTarget(), "ccui_page_");
             if page >= 0 {
@@ -1117,6 +1141,9 @@ public class OptionGridOverlay extends inkCustomController {
     }
 
     protected cb func OnCloseRelease(e: ref<inkPointerEvent>) -> Bool {
+        if CCUI_IsBack(e) {
+            return false;
+        }
         if e.IsAction(n"click") && IsDefined(this.m_menu) {
             this.m_menu.CCUI_Close();
         }
@@ -1125,6 +1152,9 @@ public class OptionGridOverlay extends inkCustomController {
     }
 
     protected cb func OnBackdropRelease(e: ref<inkPointerEvent>) -> Bool {
+        if CCUI_IsBack(e) {
+            return false;
+        }
         e.Handle();
         return true;
     }
@@ -1151,22 +1181,25 @@ public class OptionGridOverlay extends inkCustomController {
         return true;
     }
 
-    // Enter or Esc leaves the box (the filter stays). Esc's "back" is also swallowed by
-    // SwallowWhileTyping, which clears m_typing, so it doesn't close the grid.
+    // Enter leaves the box (the filter stays). Esc isn't handled here: its "back" does it in
+    // SwallowWhileTyping. One Esc press also sends other actions (UI_Cancel, cancel, ...), and
+    // leaving on the raw key let the first of them end the typing state, so the "back" after it
+    // closed the grid too (up to 1.1.1).
     protected cb func OnSearchKey(event: ref<inkKeyInputEvent>) -> Bool {
         if Equals(event.GetAction(), EInputAction.IACT_Release) {
             let key = event.GetKey();
             if Equals(key, EInputKey.IK_Enter) {
                 this.BlurSearch();
                 this.m_typing = false;
-            } else if Equals(key, EInputKey.IK_Escape) {
-                this.BlurSearch();
             }
         }
         return false;
     }
 
     protected cb func OnClearSearchRelease(e: ref<inkPointerEvent>) -> Bool {
+        if CCUI_IsBack(e) {
+            return false;
+        }
         if e.IsAction(n"click") {
             this.SetSearchText("");
             this.SetSearch("");
@@ -1177,6 +1210,11 @@ public class OptionGridOverlay extends inkCustomController {
 }
 
 // ---- helpers ----
+
+// Esc, the pad's B or a right click.
+public func CCUI_IsBack(e: ref<inkPointerEvent>) -> Bool {
+    return e.IsAction(n"back");
+}
 
 // Tiles are named "grid_tile_<index>".
 public func CCUI_TileIndex(widget: wref<inkWidget>) -> Int32 {

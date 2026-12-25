@@ -27,7 +27,7 @@ Hairstyle, mouth, nose, jaw, ears, cyberware, facial tattoos, piercings and eye 
 [*][url=https://www.nexusmods.com/cyberpunk2077/mods/7780]Codeware[/url] 1.19.0 or newer
 [*]Optional: [url=https://www.nexusmods.com/cyberpunk2077/mods/14935]HUD Painter[/url], whose colors the mod's UI follows
 [/list]
-1.1.1 is tested on game version 2.5 with redscript 0.5.32 and Codeware 1.21.4, and also compiles on 2.31 (1.1.0 was tested on 2.31 with redscript 0.5.31 and Codeware 1.19.0).
+1.1.2 is tested on game version 2.51 (redscript 0.5.32, Codeware 1.22.3) and 2.5 (Codeware 1.21.4), and also compiles on 2.31 (1.1.0 was tested on 2.31).
 
 [size=4][b]Installation[/b][/size]
 Install with Vortex or Mod Organizer 2, or extract the archive into your Cyberpunk 2077 folder. You should end up with:
@@ -39,7 +39,6 @@ Delete [font=Courier New]r6/scripts/CPUIImprovements/CharacterCreator[/font]. Sa
 [size=4][b]Known limitations[/b][/size]
 [list]
 [*]Search needs a keyboard.
-[*]With a grid open, some hairstyle picks can still zoom the camera out and back in. 1.1.1 reduces it; a fuller fix is planned for 1.1.2.
 [*]Tiles show names, not thumbnails.
 [*]English UI text only.
 [/list]
@@ -54,9 +53,16 @@ Delete [font=Courier New]r6/scripts/CPUIImprovements/CharacterCreator[/font]. Sa
 MIT. You're free to reuse or modify the scripts with attribution.
 
 [size=4][b]Troubleshooting[/b][/size]
-The mod writes one line on startup, [font=Courier New][CCUIImprovements] Character Creator UI Improvements 1.1.1 ready[/font], to [font=Courier New]bin/x64/plugins/cyber_engine_tweaks/gamelog.log[/font] (Cyber Engine Tweaks). If the ▦ buttons don't appear, check that line and [font=Courier New]r6/logs/redscript_rCURRENT.log[/font] for errors, and include both in your bug report.
+The mod writes one line on startup, [font=Courier New][CCUIImprovements] Character Creator UI Improvements 1.1.2 ready[/font], to [font=Courier New]bin/x64/plugins/cyber_engine_tweaks/gamelog.log[/font] (Cyber Engine Tweaks). If the ▦ buttons don't appear, check that line and [font=Courier New]r6/logs/redscript_rCURRENT.log[/font] for errors, and include both in your bug report.
 
 [size=4][b]Changelog[/b][/size]
+[b]1.1.2[/b]
+[list]
+[*][b]Fixed:[/b] Esc did nothing while the pointer was over a tile, a button or the dimmed area around the grid. It now closes the grid wherever the pointer is; so do B on a controller and a right click.
+[*][b]Fixed:[/b] Esc in the search box closed the whole grid. It now only leaves the box (the filter stays); a second Esc closes the grid.
+[*][b]Changed:[/b] more is done against the camera zooming out and back in on some hairstyle picks. While a grid is open, the rows under it no longer move the camera, and if something else moves it, the mod asks for that row's view again. The camera stayed on V's head in our test run, but if it still zooms for you, please report it. With the grid closed the camera works as in the base game.
+[*]Tested on game version 2.51 and 2.5. Also compiles on 2.31.
+[/list]
 [b]1.1.1[/b]
 [list]
 [*][b]Fixed:[/b] after picking an entry in a grid, the row could keep showing the old entry, and ◁ ▷ stepped on from the old one. A pick now goes through the row itself, exactly like a ◁ ▷ step. The grid's highlight, "current #" and footer star follow the row.

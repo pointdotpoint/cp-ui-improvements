@@ -101,6 +101,7 @@ protected cb func OnButtonRelease(evt: ref<inkPointerEvent>) -> Bool {
             return true;
         }
         if evt.IsAction(n"back") {
+            CCUI_Log("back: closed the grid");
             this.CCUI_Close();
             evt.Handle();
             return true;

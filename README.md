@@ -37,12 +37,12 @@ The rows are listed in `CCUI_IsGridSlot` in `GridTargets.reds`:
 - **Follows your HUD colors.** With [HUD Painter](https://www.nexusmods.com/cyberpunk2077/mods/14935) installed, the grid, buttons, row toggles and highlights take their colors (`MainColors.Red`, `.Blue`, `.Gold`, …) from its active preset, read each time the appearance menu builds its list (`HudColors.reds`). Without it they're the game's own. The colors can't be read from `main_colors.inkstyle` directly: once loaded, its style list is empty.
 - While a grid is open, confirm and randomize inputs are blocked so a stray click can't finish character creation.
 - A pick goes through the row itself, exactly like a ◁ ▷ step: the row's label changes at once and the arrows step on from the pick (since 1.1.1, Nexus #1148379).
-- While a grid is open, the camera is asked back to that row's view after every change the menu makes (V's head for hairstyles). This reduces the zooming out and in between picks; some hairstyle picks can still zoom it (1.1.1; a fuller fix is planned for 1.1.2).
+- While a grid is open, the camera is asked back to that row's view after every change the menu makes (V's head for hairstyles). Since 1.1.2 the rows under the grid don't move the camera, and the view is asked for again when something other than the menu moved it (not seen happening in a test yet).
 - The vanilla ◁ ▷ arrows keep working.
 - Not supported yet: thumbnails, hotkeys.
 
 ### Requirements
-redscript and Codeware. Optional: HUD Painter, whose colors the mod's UI follows. Tested setup: patch 2.5 (redscript 0.5.32, Codeware 1.21.4) for 1.1.1; patch 2.31 (redscript 0.5.31, Codeware 1.19.0) for 1.1.0, and 1.1.1 compiles there too.
+redscript and Codeware. Optional: HUD Painter, whose colors the mod's UI follows. Tested setup for 1.1.2: patch 2.51 (redscript 0.5.32, Codeware 1.22.3) and 2.5 (redscript 0.5.32, Codeware 1.21.4); it compiles on 2.31 (redscript 0.5.31) too, where 1.1.0 was tested.
 
 ### Install / uninstall
 ```sh
