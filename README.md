@@ -38,7 +38,7 @@ A row is told apart by its `uiSlot`, as the game does it, or by its internal nam
 - Not supported yet: thumbnails, hotkeys.
 
 ### Requirements
-redscript and Codeware. Optional: HUD Painter, whose colors the mod's UI follows. Tested setup for 1.1.2: patch 2.51 (redscript 0.5.32, Codeware 1.22.3) and 2.5 (redscript 0.5.32, Codeware 1.21.4); it compiles on 2.31 (redscript 0.5.31) too, where 1.1.0 was tested.
+redscript and Codeware. Optional: HUD Painter, whose colors the mod's UI follows. Tested setup for 1.2.0: patch 2.51 (redscript 0.5.32, Codeware 1.22.3), 2.5 (redscript 0.5.32, Codeware 1.21.4) and 2.31 (redscript 0.5.31, Codeware 1.20.5).
 
 ### Install / uninstall
 ```sh
