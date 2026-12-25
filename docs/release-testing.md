@@ -85,3 +85,16 @@ Retest row 32 on the 1.1.2 build, then:
 | 35 | Esc with the pointer on a tile, a favorite's star, a footer button, the search box (not typing) and the dimmed area over V: one press closes the grid each time, and the game never asks to leave the creator | pass (#708, patch 2.51) | 1.1.1 fails on a tile (#700, patch 2.51, 3 of 3) |
 | 36 | Esc while typing in the search box, with the pointer on the box and then on a tile: the first press leaves the box, grid and filter stay; the second closes the grid | pass (#708, patch 2.51) | 1.1.1 closes the grid at once (#700, patch 2.51, 3 of 3). Covers row 31's Esc part |
 | 37 | Startup line reads `1.1.2 ready` on patch 2.51, no redscript error | pass (#708, DEBUG build) | The release build's line wasn't captured: the game was killed. Patch 2.5, release build: pass (#715) |
+
+## 1.2.0 (F40: a grid on every Selector row)
+
+Rows 10 and the "Per row" table above describe the nine-row builds. From 1.2.0 only the color rows and voice tone have no grid. Use the DEBUG build for 38-41: each row writes `row <name> slot=<uiSlot> kind=<...> entries=<n> current=<i> grid=<yes|no:reason>` to `gamelog.log` when the list is built.
+
+| # | Scenario | Status | Evidence / notes |
+|---|---|---|---|
+| 38 | Every row with ◁ ▷ and two or more entries shows `◁ ▦ ▷`, for both body types; the log has one `row` line per row and `grid=yes` on each of them; no `key is taken` line | todo | |
+| 39 | Each newly covered row: the grid opens with the row's title and entry count, a pick changes V and the row label, ◁ ▷ step on from the pick. In full for one morph row (eyes), one switcher row (eyebrows) and one appearance row (skin type); open and one pick for the rest | todo | |
+| 40 | Favorites saved with 1.1.x are still there (same count in the Hairstyle header); a favorite set on a new row is still there after a restart | todo | |
+| 41 | Color rows and voice tone look and work as before; rows that appear or change with another choice (beard, piercings) keep a working ▦ | todo | |
+| 42 | A row added by another mod has a grid | todo | Only if such a mod is installed. |
+| 43 | Release zip on patch 2.51, 2.5 and 2.31: `1.2.0 ready` in the log, the Eyes and Skin Type grids open and pick, no redscript error | todo | |

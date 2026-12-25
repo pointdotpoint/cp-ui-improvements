@@ -5,19 +5,15 @@ Cyberpunk 2077 UI tweaks. The first mod here is **Character Creator UI Improveme
 ## Character Creator UI Improvements
 
 ### Rows with a grid
-The rows are listed in `CCUI_IsGridSlot` in `GridTargets.reds`:
+Every row you step through with ◁ ▷ and that has two or more entries (since 1.2.0; up to 1.1.2 it was nine rows: hairstyle, mouth, nose, jaw, ears, cyberware, facial tattoos, piercings and eye makeup). The rule is `CCUI_GetsGrid` in `GridTargets.reds`: the game builds a `ColorPicker` row for the color rows, which have its own swatch grid, and a `Selector` row for everything else, and every `Selector` row gets a grid. That includes rows added by other mods.
 
-| Row | `uiSlot` | Entries come from |
+| Kind of row | Examples | Entries come from |
 |---|---|---|
-| Hairstyle | `hairstyle` | `gameuiSwitcherInfo.options` |
-| Cyberware | `cyberware_switcher` | `gameuiSwitcherInfo.options` |
-| Facial tattoos | `facial_tattoo_switcher` | `gameuiSwitcherInfo.options` |
-| Piercings | `piercings` | `gameuiSwitcherInfo.options` |
-| Eye makeup | `makeupEyes` | `gameuiSwitcherInfo.options` |
-| Mouth | `mouth` | `gameuiMorphInfo.morphNames` |
-| Nose | `nose` | `gameuiMorphInfo.morphNames` |
-| Jaw | `jaw` | `gameuiMorphInfo.morphNames` |
-| Ears | `ear` | `gameuiMorphInfo.morphNames` |
+| Switcher | hairstyle, eyebrows, beard, tattoos, piercings, makeup | `gameuiSwitcherInfo.options` |
+| Morph | eyes, nose, mouth, jaw, ears, nails | `gameuiMorphInfo.morphNames` |
+| Appearance without thumbnails | skin type, scars, teeth | `gameuiAppearanceInfo.definitions` |
+
+A row is told apart by its `uiSlot`, as the game does it, or by its internal name if it has none (`CCUI_RowKey`). If two rows in the list would share a key, the second one is left as the game made it. Not covered: the color rows and voice tone.
 
 ### What it does
 - Each of those rows gets the same `◁ ▦ ▷` layout as Skin Tone and Hair Color, using the vanilla gallery art. The middle ▦ opens the grid for that row. Rows with only one entry are left alone.
@@ -28,7 +24,7 @@ The rows are listed in `CCUI_IsGridSlot` in `GridTargets.reds`:
   - Clicking a tile applies it right away, and the grid stays open so you can try several in a row.
 - **Favorites:** the star button in the footer, before CLOSE, favorites or unfavorites the entry currently applied. It's gold when that entry is a favorite.
   - Favorites are listed first, with a gold star in the tile's corner, and counted per category in the header. Tiles that aren't favorites show no star. Clicking a tile's gold star unfavorites it without applying it.
-  - They're keyed as `<uiSlot>:<internal name>`, so they survive mods being added or removed, and they're shared across all saves (Codeware persistent storage).
+  - They're keyed as `<row key>:<internal name>` (the row key is the `uiSlot`), so they survive mods being added or removed, and they're shared across all saves (Codeware persistent storage).
   - A short notice ("Added to favorites: …" / "Removed from favorites: …") appears above the buttons and fades out.
 - **Minimize rows:** every row (including voice tone) gets a small `[–]` left of its name. Minimizing collapses the row to a single bare line with its name and value (no frame); `[+]` expands it again. The collapsed row's arrows and buttons are disabled, so it can't be changed by accident. Minimized rows are remembered across sessions and saves, keyed by the option's internal name (`voice_tone` for the voice switcher). Color-swatch rows show only their name while minimized.
 - **Paging:** `<` and `>` around the page numbers (wrapping around), or the mouse wheel over the grid. The current page's number is cyan; with many pages the footer shows the first, the last and the ones around the current page, with "..." between (at most 7 slots). **CLOSE**, or Esc, closes the grid.
@@ -107,6 +103,7 @@ python3 tests/pad_grid_test.py     # controller focus: moves, page turns, wrap
 python3 tests/hud_colors_test.py   # HUD Painter preset lookup, fallbacks
 python3 tests/current_index_test.py # a grid pick goes through its row: row, game and highlight agree
 python3 tests/search_focus_test.py  # the search box takes its focus back unless the player left it
+python3 tests/grid_rows_test.py     # which rows get a grid, row keys, favorite keys kept from 1.1.x
 python3 tests/camera_hold_test.py   # the camera stays on the open grid's view; vanilla's with no grid open
 ```
 

@@ -128,6 +128,13 @@ public func CCUI_Select(index: Int32) -> Bool {
         this.SetSelectedSwitcherOption(this.m_switcherInfo, index);
         return true;
     }
+    if IsDefined(this.m_appearanceInfo) {
+        if !CCUI_CanSelect(index, ArraySize(this.m_appearanceInfo.definitions)) {
+            return false;
+        }
+        this.SetSelectedAppearanceDefinition(this.m_appearanceInfo, index);
+        return true;
+    }
     return false;
 }
 

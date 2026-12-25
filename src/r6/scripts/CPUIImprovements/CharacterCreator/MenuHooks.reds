@@ -1,11 +1,19 @@
 // Hooks into the character creator appearance menu (also used by mirrors and ripperdocs).
-// Rows listed in GridTargets.reds get a vanilla-style grid button that opens OptionGridOverlay.
+// Every 'Selector' row with a choice (GridTargets.reds) gets a vanilla-style grid button that
+// opens OptionGridOverlay.
 module CPUIImprovements.CharacterCreator
 import Codeware.UI.*
 
 // Every grid-enabled option currently in the list, refreshed as the system updates them.
 @addField(characterCreationBodyMorphMenu)
 private let m_ccuiOptions: array<wref<CharacterCustomizationOption>>;
+
+// Their row keys and internal names (CCUI_RowKey), same order.
+@addField(characterCreationBodyMorphMenu)
+private let m_ccuiKeys: array<CName>;
+
+@addField(characterCreationBodyMorphMenu)
+private let m_ccuiNames: array<CName>;
 
 // The option whose grid is open.
 @addField(characterCreationBodyMorphMenu)
@@ -34,6 +42,8 @@ private let m_ccuiOverlay: ref<OptionGridOverlay>;
 @wrapMethod(characterCreationBodyMorphMenu)
 public final func InitializeList() -> Void {
     ArrayClear(this.m_ccuiOptions);
+    ArrayClear(this.m_ccuiKeys);
+    ArrayClear(this.m_ccuiNames);
     ArrayClear(this.m_ccuiRows);
     this.m_ccuiHoveredRow = null;
     // HUD Painter's colors, before any of the mod's widgets are drawn (HudColors.reds).
@@ -55,14 +65,25 @@ public final func InitializeList() -> Void {
 @wrapMethod(characterCreationBodyMorphMenu)
 public final func CreateEntry(const option: ref<CharacterCustomizationOption>) -> wref<inkWidget> {
     let widget = wrappedMethod(option);
-    if CCUI_IsGridSlot(option.info.uiSlot) && CCUI_EntryCount(option.info) > 1 {
+    let count = CCUI_EntryCount(option.info);
+    let key = CCUI_RowKeyOf(option.info);
+    let grid = "yes";
+    if !CCUI_GetsGrid(CCUI_UsesColorPicker(option.info), count) {
+        grid = "no:nothing to choose or a color row";
+    } else if !IsNameValid(key) || !CCUI_KeyIsFree(this.m_ccuiKeys, this.m_ccuiNames, key, option.info.name) {
+        grid = "no:its key is taken by another row";
+    } else {
         let row = widget.GetController() as characterCreationBodyMorphOption;
         if IsDefined(row) {
             ArrayPush(this.m_ccuiOptions, option);
+            ArrayPush(this.m_ccuiKeys, key);
+            ArrayPush(this.m_ccuiNames, option.info.name);
             row.CCUI_EnableGallery(this);
-            CCUI_Log(s"grid row \(NameToString(option.info.uiSlot)): \(CCUI_EntryCount(option.info)) entries, current=\(option.currIndex)");
+        } else {
+            grid = "no:not a selector row";
         }
     }
+    CCUI_Log(s"row \(NameToString(option.info.name)) slot=\(NameToString(option.info.uiSlot)) kind=\(CCUI_KindName(option.info)) entries=\(count) current=\(option.currIndex) grid=\(grid)");
     // Every row can be minimized; keyed by the option's internal name (unique, unlike uiSlot).
     this.CCUI_AttachCollapse(widget, option.info.name);
     return widget;
@@ -71,16 +92,18 @@ public final func CreateEntry(const option: ref<CharacterCustomizationOption>) -
 @wrapMethod(characterCreationBodyMorphMenu)
 protected cb func OnOptionUpdated(evt: ref<gameuiCharacterCustomizationSystem_OnOptionUpdatedEvent>) -> Bool {
     let result = wrappedMethod(evt);
-    if IsDefined(evt.option) && CCUI_IsGridSlot(evt.option.info.uiSlot) {
-        let slot = evt.option.info.uiSlot;
+    if IsDefined(evt.option) {
+        // A row keeps its key while the game swaps the option behind it.
+        let key = CCUI_RowKeyOf(evt.option.info);
         let i = 0;
-        while i < ArraySize(this.m_ccuiOptions) {
-            if IsDefined(this.m_ccuiOptions[i]) && Equals(this.m_ccuiOptions[i].info.uiSlot, slot) {
+        while i < ArraySize(this.m_ccuiOptions) && i < ArraySize(this.m_ccuiKeys) {
+            if Equals(this.m_ccuiKeys[i], key) {
                 this.m_ccuiOptions[i] = evt.option;
+                this.m_ccuiNames[i] = evt.option.info.name;
             }
             i += 1;
         }
-        if IsDefined(this.m_ccuiActive) && Equals(this.m_ccuiActive.info.uiSlot, slot) {
+        if IsDefined(this.m_ccuiActive) && Equals(CCUI_RowKeyOf(this.m_ccuiActive.info), key) {
             this.m_ccuiActive = evt.option;
             if IsDefined(this.m_ccuiOverlay) {
                 this.m_ccuiOverlay.Refresh(evt.option);
@@ -146,12 +169,13 @@ public func CCUI_OpenFor(option: wref<CharacterCustomizationOption>, row: wref<c
         return;
     }
     // Already open for this row (the pad's A and the ▦ click can both arrive).
-    if this.m_ccuiOverlay.IsOpenFor(option.info.uiSlot) {
+    let key = CCUI_RowKeyOf(option.info);
+    if this.m_ccuiOverlay.IsOpenFor(key) {
         return;
     }
-    // Prefer the freshest copy tracked for this slot.
+    // Prefer the freshest copy tracked for this row.
     for tracked in this.m_ccuiOptions {
-        if IsDefined(tracked) && Equals(tracked.info.uiSlot, option.info.uiSlot) {
+        if IsDefined(tracked) && Equals(CCUI_RowKeyOf(tracked.info), key) {
             option = tracked;
         }
     }

@@ -1,5 +1,5 @@
 // Favorite grid entries, shared across all saves.
-// Keys are "<uiSlot>:<stable name>" (see CCUI_FavoriteKey), so favorites are per category
+// Keys are "<row key>:<stable name>" (see CCUI_FavoriteKey), so favorites are per row
 // and survive hair/tattoo mods being added or removed, which shifts indices.
 // Persistence comes from Codeware: `persistent` fields of a ScriptableService are
 // written to red4ext/plugins/Codeware/Persistent.
@@ -30,9 +30,9 @@ public class OptionFavorites extends ScriptableService {
         return true;
     }
 
-    // Favorites in one category (uiSlot).
-    public func CountFor(slot: CName) -> Int32 {
-        let prefix = NameToString(slot) + ":";
+    // Favorites of one row (its CCUI_RowKey).
+    public func CountFor(key: CName) -> Int32 {
+        let prefix = NameToString(key) + ":";
         let n = 0;
         for key in this.m_keys {
             if StrBeginsWith(NameToString(key), prefix) {

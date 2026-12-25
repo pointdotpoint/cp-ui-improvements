@@ -1,19 +1,63 @@
 // Which character-creator rows get a grid, and how to read their entries.
-// Rows are either switchers (gameuiSwitcherInfo.options) or morphs (gameuiMorphInfo.morphNames);
-// both use the vanilla 'Selector' row, so the gallery restyle works for either.
+// Vanilla builds two kinds of row (characterCreationBodyMorphMenu.CreateEntry): 'ColorPicker' for
+// the colour rows, which have the game's own swatch grid, and 'Selector' for everything else.
+// Every Selector row with something to choose gets a grid, whatever mod added it. Its entries
+// are switcher options (gameuiSwitcherInfo.options), morphs (gameuiMorphInfo.morphNames) or
+// appearance definitions (gameuiAppearanceInfo.definitions: skin type, scars, teeth, ...).
 module CPUIImprovements.CharacterCreator
 
-// The single list of rows that get a grid (their uiSlot names).
-public func CCUI_IsGridSlot(uiSlot: CName) -> Bool {
-    return Equals(uiSlot, n"hairstyle")
-        || Equals(uiSlot, n"mouth")
-        || Equals(uiSlot, n"nose")
-        || Equals(uiSlot, n"jaw")
-        || Equals(uiSlot, n"ear")
-        || Equals(uiSlot, n"cyberware_switcher")
-        || Equals(uiSlot, n"facial_tattoo_switcher")
-        || Equals(uiSlot, n"piercings")
-        || Equals(uiSlot, n"makeupEyes");
+// The fewest entries a row needs to get a grid.
+public func CCUI_MinGridEntries() -> Int32 = 2
+
+// Vanilla's own condition for a 'ColorPicker' row.
+public func CCUI_UsesColorPicker(info: ref<gameuiCharacterCustomizationInfo>) -> Bool {
+    let appearance = info as gameuiAppearanceInfo;
+    return IsDefined(appearance) && appearance.useThumbnails;
+}
+
+public func CCUI_GetsGrid(usesColorPicker: Bool, count: Int32) -> Bool {
+    return !usesColorPicker && count >= CCUI_MinGridEntries();
+}
+
+// What tells one row from another: its uiSlot, as in vanilla (UpdateOption finds a row by it),
+// or the option's internal name for a row without one. Favorites are stored under it.
+public func CCUI_RowKey(uiSlot: CName, name: CName) -> CName {
+    return IsNameValid(uiSlot) ? uiSlot : name;
+}
+
+public func CCUI_RowKeyOf(info: ref<gameuiCharacterCustomizationInfo>) -> CName {
+    return IsDefined(info) ? CCUI_RowKey(info.uiSlot, info.name) : n"None";
+}
+
+// Whether a row may take `key`: not while another row (another internal name) with a grid
+// holds it. `keys` and `names` are the rows that already have a grid. A row that can't be
+// told apart stays vanilla.
+public func CCUI_KeyIsFree(keys: array<CName>, names: array<CName>, key: CName, name: CName) -> Bool {
+    let i = 0;
+    while i < ArraySize(keys) && i < ArraySize(names) {
+        if Equals(keys[i], key) && NotEquals(names[i], name) {
+            return false;
+        }
+        i += 1;
+    }
+    return true;
+}
+
+// For the debug log.
+public func CCUI_KindName(info: ref<gameuiCharacterCustomizationInfo>) -> String {
+    if CCUI_UsesColorPicker(info) {
+        return "color";
+    }
+    if IsDefined(info as gameuiSwitcherInfo) {
+        return "switcher";
+    }
+    if IsDefined(info as gameuiMorphInfo) {
+        return "morph";
+    }
+    if IsDefined(info as gameuiAppearanceInfo) {
+        return "appearance";
+    }
+    return "unknown";
 }
 
 public func CCUI_EntryCount(info: ref<gameuiCharacterCustomizationInfo>) -> Int32 {
@@ -24,6 +68,10 @@ public func CCUI_EntryCount(info: ref<gameuiCharacterCustomizationInfo>) -> Int3
     let morph = info as gameuiMorphInfo;
     if IsDefined(morph) {
         return ArraySize(morph.morphNames);
+    }
+    let appearance = info as gameuiAppearanceInfo;
+    if IsDefined(appearance) {
+        return ArraySize(appearance.definitions);
     }
     return 0;
 }
@@ -39,6 +87,10 @@ public func CCUI_EntryName(info: ref<gameuiCharacterCustomizationInfo>, i: Int32
     if IsDefined(morph) && i >= 0 && i < ArraySize(morph.morphNames) {
         return morph.morphNames[i].morphName;
     }
+    let appearance = info as gameuiAppearanceInfo;
+    if IsDefined(appearance) && i >= 0 && i < ArraySize(appearance.definitions) {
+        return appearance.definitions[i].name;
+    }
     return n"None";
 }
 
@@ -47,10 +99,13 @@ public func CCUI_EntryLabel(info: ref<gameuiCharacterCustomizationInfo>, i: Int3
     let raw = "";
     let switcher = info as gameuiSwitcherInfo;
     let morph = info as gameuiMorphInfo;
+    let appearance = info as gameuiAppearanceInfo;
     if IsDefined(switcher) && i >= 0 && i < ArraySize(switcher.options) {
         raw = switcher.options[i].localizedName;
     } else if IsDefined(morph) && i >= 0 && i < ArraySize(morph.morphNames) {
         raw = morph.morphNames[i].localizedName;
+    } else if IsDefined(appearance) && i >= 0 && i < ArraySize(appearance.definitions) {
+        raw = appearance.definitions[i].localizedName;
     }
     let label = GetLocalizedText(raw);
     if StrLen(label) == 0 {
@@ -62,13 +117,14 @@ public func CCUI_EntryLabel(info: ref<gameuiCharacterCustomizationInfo>, i: Int3
     return label;
 }
 
-// Favorites are namespaced per category: "<uiSlot>:<internal name>".
+// Favorites are namespaced per row: "<row key>:<internal name>" (the row key is the uiSlot
+// wherever there is one, so favorites saved by earlier versions keep their keys).
 public func CCUI_FavoriteKey(info: ref<gameuiCharacterCustomizationInfo>, i: Int32) -> CName {
     let name = CCUI_EntryName(info, i);
     if !IsNameValid(name) {
         return n"None";
     }
-    return StringToName(NameToString(info.uiSlot) + ":" + NameToString(name));
+    return StringToName(NameToString(CCUI_RowKeyOf(info)) + ":" + NameToString(name));
 }
 
 // Grid title, e.g. "NOSE"; falls back to the option's internal name.

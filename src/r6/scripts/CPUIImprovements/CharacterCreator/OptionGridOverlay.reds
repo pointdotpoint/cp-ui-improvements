@@ -326,8 +326,8 @@ public class OptionGridOverlay extends inkCustomController {
     }
 
     // The option the grid shows, while it's open.
-    public func IsOpenFor(slot: CName) -> Bool {
-        return this.IsOpen() && IsDefined(this.m_option) && Equals(this.m_option.info.uiSlot, slot);
+    public func IsOpenFor(key: CName) -> Bool {
+        return this.IsOpen() && IsDefined(this.m_option) && Equals(CCUI_RowKeyOf(this.m_option.info), key);
     }
 
     public func Open(option: wref<CharacterCustomizationOption>) {
@@ -724,7 +724,7 @@ public class OptionGridOverlay extends inkCustomController {
     private func UpdateInfo() {
         let favs = OptionFavorites.Get();
         let info = this.GetInfo();
-        let favCount = IsDefined(favs) && IsDefined(info) ? favs.CountFor(info.uiSlot) : 0;
+        let favCount = IsDefined(favs) && IsDefined(info) ? favs.CountFor(CCUI_RowKeyOf(info)) : 0;
         // With a search: "matches of total".
         let count = StrLen(this.m_search) > 0 ? s"\(ArraySize(this.m_slots)) of \(this.GetCount())" : s"\(this.GetCount())";
         this.m_info.SetText(s"\(count) options  ·  \(favCount) fav  ·  page \(this.m_page + 1)/\(this.PageCount())  ·  current #\(this.GetCurrent())");
