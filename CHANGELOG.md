@@ -2,9 +2,11 @@
 
 ## Character Creator UI Improvements 1.2.0
 
-- New: every row you step through with ◁ ▷ now has the grid, not just nine of them. That adds eyes, eyebrows, beard, lip and cheek makeup, blemishes, skin type, facial scars, teeth, nails, body tattoos, body scars and the other body rows. Favorites, search, paging and the controller work on them the same way.
+- New: every row you step through with ◁ ▷ now has the grid, not just nine of them. That adds eyes, eyebrows, beard, lip and cheek makeup, blemishes, skin type, facial scars, teeth, nails, body tattoos, body scars and the other body rows. Favorites, search and paging work on them the same way.
+- Rows that only get something to choose through another row, such as lip makeup after a lip makeup style, get the grid at that moment.
 - Rows added by other mods get the grid too, with nothing to configure.
 - Not changed: color rows keep the game's own swatch grid, and rows with a single entry have nothing to open.
+- Fixed: the grid's title, the name of the row it belongs to, was blank.
 - Favorites saved with earlier versions are kept.
 - Requested in Nexus report #1187864 and in the comments.
 - Tested on game patch 2.51 (redscript 0.5.32, Codeware 1.22.3), 2.5 (Codeware 1.21.4) and 2.31 (redscript 0.5.31, Codeware 1.20.5).

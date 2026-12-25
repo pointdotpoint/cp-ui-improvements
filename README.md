@@ -9,14 +9,14 @@ Every row you step through with ◁ ▷ and that has two or more entries (since 
 
 | Kind of row | Examples | Entries come from |
 |---|---|---|
-| Switcher | hairstyle, eyebrows, beard, tattoos, piercings, makeup | `gameuiSwitcherInfo.options` |
+| Switcher | skin type, hairstyle, eyebrows, beard, tattoos, piercings, makeup | `gameuiSwitcherInfo.options` |
 | Morph | eyes, nose, mouth, jaw, ears, nails | `gameuiMorphInfo.morphNames` |
-| Appearance without thumbnails | skin type, scars, teeth | `gameuiAppearanceInfo.definitions` |
+| Appearance without thumbnails | facial scars, teeth | `gameuiAppearanceInfo.definitions` |
 
 A row is told apart by its `uiSlot`, as the game does it, or by its internal name if it has none (`CCUI_RowKey`). If two rows in the list would share a key, the second one is left as the game made it. Not covered: the color rows and voice tone.
 
 ### What it does
-- Each of those rows gets the same `◁ ▦ ▷` layout as Skin Tone and Hair Color, using the vanilla gallery art. The middle ▦ opens the grid for that row. Rows with only one entry are left alone.
+- Each of those rows gets the same `◁ ▦ ▷` layout as Skin Tone and Hair Color, using the vanilla gallery art. The middle ▦ opens the grid for that row. Rows with only one entry are left alone. The game swaps a row's entries when another row changes (lip makeup has one entry until a lip makeup style is picked), so the rule runs again each time a row gets a new option, and the ▦ comes and goes with it.
 - It works in the New Game creator and in edit mode (mirrors and ripperdocs).
 - **The grid** opens on the right, over the option list, so the model stays visible. It shows 27 entries per page (3×9), titled with the row's name (e.g. "NOSE").
   - Each tile shows the display name, the index and the internal name, so modded entries that share a display name can be told apart.

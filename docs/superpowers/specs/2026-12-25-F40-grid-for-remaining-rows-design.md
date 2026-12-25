@@ -1,6 +1,6 @@
 # F40: Selection grid for the remaining creator rows
 
-Status: design, awaiting approval. Date: 2026-12-25. Target version: 1.2.0.
+Status: approved by the user 2026-12-25 (D379), amended after the first review (see the end). Date: 2026-12-25. Target version: 1.2.0.
 
 ## Intent
 
@@ -134,3 +134,24 @@ The game is restored to the build it held before each turn. Then the user's own 
 - Body rows put the camera on the body while the grid covers the list on the right: same layout as today's rows,
   looked at in run 1.
 - A ▦ on two-entry rows may look like clutter to some. It is one constant (`CCUI_MinGridEntries`) to raise.
+
+## Amended after the first review, 2026-12-25
+
+- **The rule runs whenever a row gets an option, not only when the list is built.** Vanilla builds the list once and
+  then swaps options in place (`UpdateOption` -> `SetOption` / `ResetOption`). Lip Makeup, Penis Size, Pubic Hair Style
+  and a modded hair row start with one entry and get more later; Beard Style drops to one with some beards. The row's
+  `SetOption` and `ResetOption` are wrapped and report to the menu (`CCUI_OnRowOption`). A row that drops to one entry
+  goes back to vanilla's ◁ ▷ look, and its grid closes if it is open.
+- **Rows are tracked as rows**, with the key each one holds, instead of as options with a key and a name (design items
+  3 and 4). `CCUI_KeyIsFree(keys, key, place)` replaces the version with names. The option always comes from the row
+  itself, so a row left vanilla by the clash guard can't replace another row's option.
+- **A minimized row** that gets its grid hides the new button with the rest (`OptionRowCollapser.Adopt`).
+- **The title** (criterion 6) was blank because its box was lower than one line of its font (`CCUI_LineBox`).
+- Skin type is a switcher in the game, not an appearance row. The appearance rows are scars, teeth and genitals size.
+
+Added criteria:
+
+| # | Criterion | Check |
+|---|---|---|
+| 11 | A row that gets two or more entries after the list was built has a working ▦ from then on; one that drops to one entry loses it; a minimized row shows its ▦ once expanded | offline `tests/late_grid_test.py`, and game: Lip Makeup, Pubic Hair Style, Beard Style |
+| 12 | The grid shows its row's name as title | offline `tests/text_box_test.py`, and game: screenshot per row |
