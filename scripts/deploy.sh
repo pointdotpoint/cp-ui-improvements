@@ -15,6 +15,15 @@ if [[ ! -d "$GAME/r6/scripts" ]]; then
     exit 1
 fi
 
+# Shared game deploy lock (same file as Photo Mode UI Improvements and the hub's game-lock).
+# Held on fd 9 until the script exits, covering install, --zip and uninstall.
+LOCK="$GAME/.pmui-deploy.lock"
+exec 9>"$LOCK"
+if ! flock -n 9; then
+    echo "game folder locked by: $(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["owner"])' "$LOCK.owner" 2>/dev/null || echo unknown holder)" >&2
+    exit 1
+fi
+
 rm -rf "$DEST"
 if [[ "${1:-}" == "--uninstall" ]]; then
     echo "removed $DEST"
