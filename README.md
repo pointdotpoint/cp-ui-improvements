@@ -104,6 +104,9 @@ python3 tests/hud_colors_test.py   # HUD Painter preset lookup, fallbacks
 python3 tests/current_index_test.py # a grid pick goes through its row: row, game and highlight agree
 python3 tests/search_focus_test.py  # the search box takes its focus back unless the player left it
 python3 tests/grid_rows_test.py     # which rows get a grid, row keys, favorite keys kept from 1.1.x
+python3 tests/late_grid_test.py     # rows that gain or lose their entries later, minimized rows
+python3 tests/text_box_test.py      # every fixed-size text of the grid fits its box
+python3 tests/hit_areas_test.py     # no other click area covers the grid button, also in Appearance Change Unlocker's row
 python3 tests/camera_hold_test.py   # the camera stays on the open grid's view; vanilla's with no grid open
 ```
 

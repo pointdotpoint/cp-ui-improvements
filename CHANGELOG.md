@@ -7,6 +7,7 @@
 - Rows added by other mods get the grid too, with nothing to configure.
 - Not changed: color rows keep the game's own swatch grid, and rows with a single entry have nothing to open.
 - Fixed: the grid's title, the name of the row it belongs to, was blank.
+- Fixed: with Appearance Change Unlocker installed, the upper middle of a row's ▦ took no click.
 - Favorites saved with earlier versions are kept.
 - Requested in Nexus report #1187864 and in the comments.
 - Tested on game patch 2.51 (redscript 0.5.32, Codeware 1.22.3), 2.5 (Codeware 1.21.4) and 2.31 (redscript 0.5.31, Codeware 1.20.5).

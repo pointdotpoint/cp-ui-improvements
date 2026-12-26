@@ -155,3 +155,4 @@ Added criteria:
 |---|---|---|
 | 11 | A row that gets two or more entries after the list was built has a working ▦ from then on; one that drops to one entry loses it; a minimized row shows its ▦ once expanded | offline `tests/late_grid_test.py`, and game: Lip Makeup, Pubic Hair Style, Beard Style |
 | 12 | The grid shows its row's name as title | offline `tests/text_box_test.py`, and game: screenshot per row |
+| 13 | The whole ▦ takes a click, also with Appearance Change Unlocker (local bug M6, the user's decision D407: fix before 1.2.0) | offline `tests/hit_areas_test.py`, and game: click map on the 2.31 copy, which has that mod |
