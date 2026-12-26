@@ -79,9 +79,10 @@ RS_VER=0.5.31 CP2077_DIR=/path/to/game-2.31 scripts/check.sh
 ### Code (`src/r6/scripts/CPUIImprovements/CharacterCreator/`)
 - `GridTargets.reds`: which rows get a grid, plus adapters that read switcher, morph and appearance entries (count, label, internal name, favorite key, title).
 - `MenuHooks.reds`: hooks on `characterCreationBodyMorphMenu`:
-  - `InitializeList`, `CreateEntry`, `OnOptionUpdated`, `OnButtonRelease`, `ConfirmCustomizedCharacter`
+  - `InitializeList`, `CreateEntry`, `OnButtonRelease`, `ConfirmCustomizedCharacter`
+  - `OnSliderChange`, `OnColorChange`, `RefreshList`, `OnHoverOverOption`: with a grid open, the camera stays on its row (also a hook on `OnSetCameraSetupEvent` of `inkCharacterCreationPuppetPreviewGameController`)
   - `CCUI_OpenFor(option)` and `CCUI_Apply(index)`. The latter mirrors vanilla `OnSliderChange` → `ApplyChangeToOption`.
-- `SelectorGallery.reds`: restyles a `Selector` row (`characterCreationBodyMorphOption`) with the gallery art and adds the middle button, which opens that row's own option. It also reports the hovered row to the menu for the controller's A.
+- `SelectorGallery.reds`: restyles a `Selector` row (`characterCreationBodyMorphOption`) with the gallery art and adds the middle button, which opens that row's own option. Wraps of `SetOption` and `ResetOption` give or take the button when a row gains or loses its entries later (lip makeup after a lip makeup style). It also reports the hovered row to the menu for the controller's A.
 - `OptionGridOverlay.reds`: the Codeware `inkCustomController` overlay, one instance reused for every row: paging (`CCUI_PageSlots`), search (Codeware `HubTextInput`) and the controller's focus.
 - `PadNav.reds`: controller support. `CCUIPadInput` (a `ScriptableService`) registers Codeware's `Input/Key` callback the first time a menu builds its list and passes controller buttons (and mouse presses, which end the pad's focus) to the open menu.
 - `HudColors.reds`: reads HUD Painter's active preset (only when HUD Painter is installed, via `@if(ModuleExists("HudPainter"))`).
