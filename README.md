@@ -77,7 +77,7 @@ RS_VER=0.5.31 CP2077_DIR=/path/to/game-2.31 scripts/check.sh
 ```
 
 ### Code (`src/r6/scripts/CPUIImprovements/CharacterCreator/`)
-- `GridTargets.reds`: which rows get a grid, plus adapters that read switcher and morph entries (count, label, internal name, favorite key, title).
+- `GridTargets.reds`: which rows get a grid, plus adapters that read switcher, morph and appearance entries (count, label, internal name, favorite key, title).
 - `MenuHooks.reds`: hooks on `characterCreationBodyMorphMenu`:
   - `InitializeList`, `CreateEntry`, `OnOptionUpdated`, `OnButtonRelease`, `ConfirmCustomizedCharacter`
   - `CCUI_OpenFor(option)` and `CCUI_Apply(index)`. The latter mirrors vanilla `OnSliderChange` → `ApplyChangeToOption`.
