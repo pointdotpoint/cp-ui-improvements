@@ -23,6 +23,9 @@ private let m_ccuiLeftWidth: Float;
 private let m_ccuiRightWidth: Float;
 
 @addField(characterCreationBodyMorphOption)
+private let m_ccuiMiddleHeight: Float;
+
+@addField(characterCreationBodyMorphOption)
 private let m_ccuiArrowsMargin: inkMargin;
 
 // Every Selector row reports the options it gets from here on.
@@ -77,6 +80,9 @@ public func CCUI_SetGallery(on: Bool) {
     let root = this.GetRootCompoundWidget();
     let left = root.GetWidget(n"hitAreaLeft");
     let right = root.GetWidget(n"hitAreaRight");
+    // Not in vanilla's row: Appearance Change Unlocker brings its own copy of the row, with an
+    // invisible area over the name (100 x 170) that reaches 38 units into the ▦ and takes its clicks.
+    let middle = root.GetWidget(n"hitAreaMiddle");
     let arrows = root.GetWidget(n"arrows");
     let btn = root.GetWidget(n"ccuiGridButton");
     this.m_ccuiGallery = on;
@@ -90,6 +96,9 @@ public func CCUI_SetGallery(on: Bool) {
         }
         if IsDefined(right) {
             right.SetWidth(this.m_ccuiRightWidth);
+        }
+        if IsDefined(middle) {
+            middle.SetHeight(this.m_ccuiMiddleHeight);
         }
         if IsDefined(arrows) {
             arrows.SetMargin(this.m_ccuiArrowsMargin);
@@ -105,6 +114,10 @@ public func CCUI_SetGallery(on: Bool) {
     if IsDefined(right) {
         this.m_ccuiRightWidth = right.GetWidth();
         right.SetWidth(310.0);
+    }
+    if IsDefined(middle) {
+        this.m_ccuiMiddleHeight = middle.GetHeight();
+        middle.SetHeight(132.0);    // down to the ▦: row 204 - button 72
     }
     if IsDefined(arrows) {
         this.m_ccuiArrowsMargin = arrows.GetMargin();
