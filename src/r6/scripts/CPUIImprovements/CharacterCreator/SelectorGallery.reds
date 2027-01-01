@@ -195,7 +195,7 @@ public func CCUI_PadGridOption() -> wref<CharacterCustomizationOption> {
 // Opens the grid for this row's own option.
 @addMethod(characterCreationBodyMorphOption)
 protected cb func CCUI_OnGridButtonRelease(e: ref<inkPointerEvent>) -> Bool {
-    if !e.IsAction(n"click") || !this.m_isVisible || !IsDefined(this.m_ccuiMenu) {
+    if !e.IsAction(n"click") || CCUI_IsHeldBack(e) || !this.m_isVisible || !IsDefined(this.m_ccuiMenu) {
         return false;
     }
     this.PlaySound(n"Button", n"OnPress");

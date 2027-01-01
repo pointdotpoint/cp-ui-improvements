@@ -22,6 +22,10 @@ A row is told apart by its `uiSlot`, as the game does it, or by its internal nam
   - Each tile shows the display name, the index and the internal name, so modded entries that share a display name can be told apart.
   - It opens on the page with the current entry, which is highlighted in cyan.
   - Clicking a tile applies it right away, and the grid stays open so you can try several in a row.
+- **Search bar above the list:** type a word and only the rows with it stay ("hair": hairstyle, hair color, modded hair rows).
+  - Every typed word has to occur in the row's name or its internal names (`uiSlot`, option name). Those are English in every game language. Case and accents don't matter.
+  - X or an empty text brings every row back. Esc, Enter or a click elsewhere leaves the bar and keeps the filter.
+  - Rows are hidden with `SetVisible`, never removed or moved: the game finds them by their position in the list.
 - **Favorites:** the star button in the footer, before CLOSE, favorites or unfavorites the entry currently applied. It's gold when that entry is a favorite.
   - Favorites are listed first, with a gold star in the tile's corner, and counted per category in the header. Tiles that aren't favorites show no star. Clicking a tile's gold star unfavorites it without applying it.
   - They're keyed as `<row key>:<internal name>` (the row key is the `uiSlot`), so they survive mods being added or removed, and they're shared across all saves (Codeware persistent storage).
@@ -38,7 +42,7 @@ A row is told apart by its `uiSlot`, as the game does it, or by its internal nam
 - Not supported yet: thumbnails, hotkeys.
 
 ### Requirements
-redscript and Codeware. Optional: HUD Painter, whose colors the mod's UI follows. Tested setup for 1.2.0: patch 2.51 (redscript 0.5.32, Codeware 1.22.3), 2.5 (redscript 0.5.32, Codeware 1.21.4) and 2.31 (redscript 0.5.31, Codeware 1.20.5).
+redscript and Codeware. Optional: HUD Painter, whose colors the mod's UI follows. Tested setup for 1.2.0 (1.3.0: see `docs/release-testing.md`): patch 2.51 (redscript 0.5.32, Codeware 1.22.3), 2.5 (redscript 0.5.32, Codeware 1.21.4) and 2.31 (redscript 0.5.31, Codeware 1.20.5).
 
 ### Install / uninstall
 ```sh
@@ -84,6 +88,9 @@ RS_VER=0.5.31 CP2077_DIR=/path/to/game-2.31 scripts/check.sh
   - `CCUI_OpenFor(option)` and `CCUI_Apply(index)`. The latter mirrors vanilla `OnSliderChange` → `ApplyChangeToOption`.
 - `SelectorGallery.reds`: restyles a `Selector` row (`characterCreationBodyMorphOption`) with the gallery art and adds the middle button, which opens that row's own option. Wraps of `SetOption` and `ResetOption` give or take the button when a row gains or loses its entries later (lip makeup after a lip makeup style). It also reports the hovered row to the menu for the controller's A.
 - `OptionGridOverlay.reds`: the Codeware `inkCustomController` overlay, one instance reused for every row: paging (`CCUI_PageSlots`), search (Codeware `HubTextInput`) and the controller's focus.
+- `OptionSearch.reds`: the search bar above the list: `CCUISearchBar` (Codeware `TextInput` with the look of the rows' cells), `CCUIOptionSearch` (reads the rows' names when the player enters the bar, filters on each change of the text) and its menu hooks.
+- `KeyGuard.reds`: F and Enter typed in a search box don't press the button under the pointer.
+- `SearchFocus.reds`: `CCUISearchFocus`, the keyboard focus of that bar and of the grid's search box: keeps the menu's keys off while the player types, takes a stolen focus back, leaves on Esc, Enter or a click elsewhere.
 - `PadNav.reds`: controller support. `CCUIPadInput` (a `ScriptableService`) registers Codeware's `Input/Key` callback the first time a menu builds its list and passes controller buttons (and mouse presses, which end the pad's focus) to the open menu.
 - `HudColors.reds`: reads HUD Painter's active preset (only when HUD Painter is installed, via `@if(ModuleExists("HudPainter"))`).
 - `Style.reds`: drawing helpers and the palette (`CCUI_Red()`, …), which reads HUD colors with the game's values as fallbacks. Use the palette functions, never literal `HDRColor`s.
@@ -104,6 +111,9 @@ python3 tests/pad_grid_test.py     # controller focus: moves, page turns, wrap
 python3 tests/hud_colors_test.py   # HUD Painter preset lookup, fallbacks
 python3 tests/current_index_test.py # a grid pick goes through its row: row, game and highlight agree
 python3 tests/search_focus_test.py  # the search box takes its focus back unless the player left it
+python3 tests/option_search_test.py # the bar above the list: matching, accents, row positions, rebuilt lists, work per key
+python3 tests/f56_launch_test.py    # rehearses tests/ingame/F56 (test only, never packaged)
+python3 tests/search_keys_test.py   # no typed key reaches the menu or a row; Esc, Enter, clicks, Q / E
 python3 tests/grid_rows_test.py     # which rows get a grid, row keys, favorite keys kept from 1.1.x
 python3 tests/late_grid_test.py     # rows that gain or lose their entries later, minimized rows
 python3 tests/text_box_test.py      # every fixed-size text of the grid fits its box

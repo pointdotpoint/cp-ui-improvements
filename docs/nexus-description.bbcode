@@ -1,5 +1,5 @@
 [size=5][b]Character Creator UI Improvements[/b][/size]
-[i]Browse hairstyles, eyes, eyebrows, tattoos, piercings and every other option in a grid, with favorites, instead of clicking through them one by one.[/i]
+[i]Search the options list, and browse hairstyles, eyes, eyebrows, tattoos, piercings and every other option in a grid, with favorites, instead of clicking through them one by one.[/i]
 
 With a few hundred CCXL hairs, tattoos and piercings installed, the vanilla selectors mean clicking ◁ ▷ dozens of times to find the one you want. This mod gives those rows the same [b]◁ ▦ ▷[/b] layout as Skin Tone and Hair Color. Click the middle button to open a paged grid of every option.
 
@@ -8,16 +8,17 @@ Every row you step through with ◁ ▷: hairstyle, eyes, eyebrows, nose, mouth,
 
 [size=4][b]Features[/b][/size]
 [list]
+[*][b]Search bar above the list[/b]: type "hair" and only the hair rows stay; X brings all rows back. It also finds rows added by other mods by their internal name, even if they only show "OFF". Everything on a filtered row works as usual.
 [*][b]Grid picker[/b]: 27 entries per page, with the vanilla UI's red look. Click a tile to apply it right away; the grid stays open so you can keep comparing.
 [*][b]Every option[/b]: vanilla and modded (CCXL / ArchiveXL). Each tile shows the name plus the internal option name, so entries that share a display name are easy to tell apart.
 [*][b]Favorites[/b]: click the footer star to pin the option you're wearing to the front of that category; favorites get a gold star on their tile (click it to unfavorite). Favorites are shared across all saves and are stored by name, so adding or removing mods doesn't mix them up.
 [*][b]Current option highlighted[/b], and the grid opens on the page that contains it.
 [*][b]Page numbers[/b]: jump straight to any page (the current one in cyan; with many pages, the first, the last and the ones around the current page), or scroll pages with the mouse wheel.
-[*][b]Search[/b]: type in the box at the top of the grid to filter by name, e.g. "bob" or an internal name like "hx_". Favorites stay first. X clears it.
+[*][b]Search in a grid[/b]: type in the box at the top of the grid to filter by name, e.g. "bob" or an internal name like "hx_". Favorites stay first. X clears it.
 [*][b]Controller support[/b]: press A on a row with a grid to open it. D-pad moves, A applies, LB / RB change page, Y favorites, B closes.
 [*][b]Follows your HUD colors[/b]: with [url=https://www.nexusmods.com/cyberpunk2077/mods/14935]HUD Painter[/url] installed, the grid and buttons use your preset's colors.
 [*][b]Minimize rows[/b] you never change (voice tone, teeth, ...): the [–] button collapses a row to a single line with its name and value, and [+] brings it back. Remembered across saves.
-[*]Works in the [b]New Game character creator[/b], at [b]mirrors[/b] and at [b]ripperdocs[/b].
+[*]Made for the [b]New Game character creator[/b]; [b]mirrors[/b] and [b]ripperdocs[/b] open the same menu.
 [*]The vanilla ◁ ▷ arrows keep working as before.
 [/list]
 
@@ -27,7 +28,7 @@ Every row you step through with ◁ ▷: hairstyle, eyes, eyebrows, nose, mouth,
 [*][url=https://www.nexusmods.com/cyberpunk2077/mods/7780]Codeware[/url] 1.19.0 or newer
 [*]Optional: [url=https://www.nexusmods.com/cyberpunk2077/mods/14935]HUD Painter[/url], whose colors the mod's UI follows
 [/list]
-1.2.0 is tested on game version 2.51 (redscript 0.5.32, Codeware 1.22.3), 2.5 (Codeware 1.21.4) and 2.31 (redscript 0.5.31, Codeware 1.20.5).
+1.3.0 is tested on game version 2.51 (redscript 0.5.32, Codeware 1.23.0), 2.5 (Codeware 1.21.4) and 2.31 (redscript 0.5.31, Codeware 1.20.5).
 
 [size=4][b]Installation[/b][/size]
 Install with Vortex or Mod Organizer 2, or extract the archive into your Cyberpunk 2077 folder. You should end up with:
@@ -38,7 +39,7 @@ Delete [font=Courier New]r6/scripts/CPUIImprovements/CharacterCreator[/font]. Sa
 
 [size=4][b]Known limitations[/b][/size]
 [list]
-[*]Search needs a keyboard.
+[*]Both searches need a keyboard. On a controller the D-pad skips the search bar.
 [*]Tiles show names, not thumbnails.
 [*]English UI text only.
 [/list]
@@ -47,15 +48,26 @@ Delete [font=Courier New]r6/scripts/CPUIImprovements/CharacterCreator[/font]. Sa
 [list]
 [*]Hooks only the appearance menu of the character creator ([font=Courier New]characterCreationBodyMorphMenu[/font]) and its selector rows, using wrapMethod only. No replaceMethod.
 [*]Used in-game with Character Customization Anywhere and CCXL multicolored hair. Compiles together with Fresh Start. Appearance Change Unlocker brings its own version of the menu's rows; up to 1.1.2 the upper middle of the ▦ took no click with it, from 1.2.0 the whole button works.
+[*]Appearance Change Unlocker up to 2.3.2 replaces the creator's page with its own copy, so the search bar doesn't show with it. Version 3.1.3 and newer no longer have that file (not tested together in the game). If you updated it by hand, check that the old [font=Courier New]archive/pc/mod/AppearanceChangeUnlocker.archive[/font] is gone.
 [/list]
 
 [size=4][b]License[/b][/size]
 MIT. You're free to reuse or modify the scripts with attribution.
 
 [size=4][b]Troubleshooting[/b][/size]
-The mod writes one line on startup, [font=Courier New][CCUIImprovements] Character Creator UI Improvements 1.2.0 ready[/font], to [font=Courier New]bin/x64/plugins/cyber_engine_tweaks/gamelog.log[/font] (Cyber Engine Tweaks). If the ▦ buttons don't appear, check that line and [font=Courier New]r6/logs/redscript_rCURRENT.log[/font] for errors, and include both in your bug report.
+The mod writes one line on startup, [font=Courier New][CCUIImprovements] Character Creator UI Improvements 1.3.0 ready[/font], to [font=Courier New]bin/x64/plugins/cyber_engine_tweaks/gamelog.log[/font] (Cyber Engine Tweaks). If the ▦ buttons don't appear, check that line and [font=Courier New]r6/logs/redscript_rCURRENT.log[/font] for errors, and include both in your bug report.
 
 [size=4][b]Changelog[/b][/size]
+[b]1.3.0[/b]
+[list]
+[*][b]New:[/b] a search bar above the options list. Type "hair" and only the rows with hair in their name stay; X, or an empty box, brings them all back.
+[*]It finds rows by the name you see and by the game's internal (English) name, so rows from other mods that only show "OFF" are found too. Part of a word is enough; upper case and accents don't matter.
+[*]The arrows, the grid, the color picker and minimizing work on filtered rows. While you type, the menu's own keys are held off; while you don't, the bar runs no script.
+[*][b]Changed:[/b] while you type in a grid's search box, Q and E no longer turn V.
+[*][b]Fixed:[/b] Enter now leaves a grid's search box also while the pointer is on it.
+[*]Favorites and minimized rows saved with earlier versions are kept.
+[*]Tested on game version 2.51, 2.5 and 2.31.
+[/list]
 [b]1.2.0[/b]
 [list]
 [*][b]New:[/b] every row you step through with ◁ ▷ now has the grid, not just nine of them: eyes, eyebrows, beard, lip and cheek makeup, blemishes, skin type, facial scars, teeth, nails, body tattoos, body scars and the other body rows.

@@ -1,0 +1,51 @@
+voice_tone;voice;0;voice tone voice_tone
+sedth_kurt_cyber;grid;0;sedth kurt cyber neck sedth_kurt_cyber sedth_kurt_cyber
+skin_color;color;4;skin tone skin_color skin_color
+skin_type_switcher;grid;0;skin type skin_type_switcher skin_type
+hairstyle;grid;0;hairstyle hairstyle hairstyle_cyberware
+hair_color;color;14;hair color hair_color hair_color_cyberware_01
+sedth_eyes_op_0;grid;0;sedth eyes ccxl sedth_eyes_op_0 sedth_eyes
+sedth_eyes_op_1;color;-1;off sedth_eyes_op_1 sedth_eyes_r_off
+sedth_eyes_op_2;color;-1;off sedth_eyes_op_2 sedth_eyes_l_off
+sedth_eyes_op_3;color;-1;off sedth_eyes_op_3 sedth_eyes_l_glow_off
+sedth_eyes_op_3;color;-1;off sedth_eyes_op_3 sedth_eyes_r_glow_off
+mch_hair_switcher;grid;0;multicolor hair mch_hair_switcher mch_hair_switcher
+mch_hair_part_01;color;0;none mch_hair_part_01 hair_none_part_01
+mch_hair_part_02;color;0;none mch_hair_part_02 hair_none_part_02
+mch_hair_part_03;color;0;none mch_hair_part_03 hair_none_part_03
+heterochromia;grid;0;heterochromia heterochromia heterochromia
+eyes_color_2;color;0;unavailable eyes_color_2 eyes_color_none
+eyes;grid;0;eyes eyes eyes
+eyes_color;color;4;eye color eyes_color eyes_color
+eyebrows;grid;6;eyebrows eyebrows eyebrows
+eyebrows_color;color;3;eyebrow color eyebrows_color eyebrows_color7
+eyelash_color;color;0;eyelash color eyelash_color eyelash_color
+nose;grid;0;nose nose nose
+mouth;grid;0;mouth mouth mouth
+jaw;grid;0;jaw jaw jaw
+ear;grid;0;ears ear ear
+cyberware_switcher;grid;1;cyberware cyberware_switcher cyberware
+scars;grid;0;facial scars scars scars
+facial_tattoo_switcher;grid;0;facial tattoos facial_tattoo_switcher facial_tattoo
+piercings;grid;11;piercings piercings piercings
+piercings_color;color;2;piercing color piercings_color piercings_11
+teeth;grid;0;teeth teeth teeth
+makeupEyes;grid;0;eye makeup makeupeyes makeupeyes
+makeupEyes_color;color;0;eye makeup color makeupeyes_color makeupeyes_00
+makeupLips_type;grid;0;lip makeup style makeuplips_type makeuplips_type
+makeupLips;plain;-1;lip makeup makeuplips makeuplips_none
+makeupLips_color;color;0;lip makeup color makeuplips_color makeuplips_none_00
+makeupCheeks;grid;2;cheek makeup makeupcheeks makeupcheeks
+makeupCheeks_color;color;2;cheek makeup color makeupcheeks_color makeupcheeks_02
+makeupPimples;grid;1;blemishes makeuppimples makeuppimples
+makeupPimples_color;color;2;blemish color makeuppimples_color makeuppimples_03
+nails_l;grid;0;nails nails_l nails_l
+nails_color;color;32;nail color nails_color nails_color_tpp
+breast;grid;1;chest breast breast
+nipples_switcher;grid;0;nipples nipples_switcher nipples
+body_tattoo_switcher;grid;0;body tattoos body_tattoo_switcher body_tattoo
+body_scars_switcher;grid;0;body scars body_scars_switcher body_scars
+genitals_switcher;grid;0;genitals genitals_switcher genitals
+genitals_size;plain;-1;penis size genitals_size penis_none
+pubic_hair;plain;-1;pubic hair style pubic_hair penis_none_hairstyle
+pubic_hair_color;color;0;pubic_hair_color penis_none_hairstyle_00

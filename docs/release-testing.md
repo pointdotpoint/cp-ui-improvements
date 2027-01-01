@@ -103,3 +103,24 @@ Rows 10 and the "Per row" table above describe the nine-row builds. From 1.2.0 o
 | 46 | The whole ▦ takes a click, its upper middle too: with Appearance Change Unlocker (the 2.31 copy has it) and without it (2.51, 2.5) | pass (#896, #897, release zip `36ee7444`) | 2.31 with that mod: 25 of 25 (`q897/d1/run-probe.out`). 2.51 and 2.5: 9 of 9 on the upper part. Failed up to `d164ef8` with that mod, see below. Offline: `tests/hit_areas_test.py` |
 
 Local bug M6, found in #887 and not from 1.2.0 (the released 1.1.2 does the same): on the 2.31 copy the upper middle of a row's ▦ took no click; the lower half and the sides did. Click maps: `dist/evidence/q887/d5/run.log` (1.2.0) and `d6/run.log` (1.1.2). It isn't the game version. That copy has Appearance Change Unlocker, whose archive replaces `character_creation_step_2.inkwidget`; its row has a third invisible click area, `hitAreaMiddle` (100 x 170, top centre), that reaches 38 units into the ▦. That area gives every point of both click maps. Vanilla's row has no such area and is the same on 2.31, 2.5 and 2.51. Fixed in `5ba87b5`, shown in #897.
+
+## 1.3.0 (F56: a search bar above the options list)
+
+Hidden launches of `tests/ingame/F56/run.sh`; each answer with its numbers is in `answers.json` of the launch's folder under `dist/evidence/F56/` (git-ignored). Launch 3 (#1038, zip `75c257b3`) asked everything; launch 4 (#1043, zip `eafad77a`) asked again only what the new shade of red can change. The two zips differ in one line of `OptionSearch.reds`, the bar's two fill strengths.
+
+| # | Scenario | Status | Evidence / notes |
+|---|---|---|---|
+| 47 | The bar is the first thing on the right, in line with the rows, and as dark as their arrow cells; lighter under the pointer, a bright frame while typing | pass (#1043, patch 2.5) | Edges within 1 pixel of the first row's; red of the fill 77 against the arrow cells' 78, 94 hovered and typing, frame 114 / 127 / 212. `look4/states.png`. Failed in #1038 (105 against 79) |
+| 48 | "hair" leaves exactly the rows with hair in their name, "háïr" the same ones; X brings all back, while typing and after Esc | pass (#1043; accents #1038, patch 2.5) | 8 of 51 rows, 51 of 51 after X |
+| 49 | 1, 3 and 4 rows left: no sideways jump, no overlap; no match: a line under the bar | pass (#1038, patch 2.5) | 0.0 sideways, `3_rows_*.png`, `4_none.png` |
+| 50 | F, Enter, R, Q, E, A, D typed with the pointer on a row's arrow and on RANDOMIZE: V, rows and view unchanged, every letter in the bar | pass (#1038, patch 2.5) | "QWERFAD", 0 turns; F and Enter don't press the button under the pointer |
+| 51 | On a filtered row: ▦ grid, color picker, minimize. The bar is gone while the picker is open | pass (#1038, patch 2.5) | Picker 12 of 12, minimize 4 of 4 |
+| 52 | R (randomize) with a filter on: the same rows stay | pass (#1038, patch 2.5) | |
+| 53 | Esc once leaves the bar and keeps the filter, Esc again is the game's own question | pass (#1038, patch 2.5) | |
+| 54 | Controller: the D-pad goes over the shown rows only | pass (#1038, patch 2.5) | Virtual controller |
+| 55 | In a grid's search box Q / E don't turn V, and Enter leaves it with the pointer on it | pass (#1038, patch 2.5) | |
+| 56 | Speed: nothing runs while nobody types; at most 1 ms a key and a click; no slow frames while typing | pass (#1038, #1043, patch 2.5), first click just over | 0 calls in 60 s. No cost found in the frame time, measured no finer than 0.11 ms. A key 0.39 ms. A click 0.76 ms (median of 12); the very first of a session 1.05 ms (#1043) and 1.42 ms (#1038, another program busy). Frames with a key +0.54 ms in the middle |
+| 57 | Rows 47, 48 (without accents) and a key's and a click's time on patch 2.31, masculine body, without Appearance Change Unlocker | pass (#1139, #1140, zip `64c73dc7`) | Edges within 1 pixel, 4 of 54 rows for "hair", 54 of 54 after X, a key 0.30 ms, a click 0.44 ms (median of 12), the very first 4.39 and 0.85 ms. Frames while typing over the limit twice with other programs busy (#1139), within it twice with little beside the game (#1140: -0.26 and +0.33 ms). 1.1.2's nine checks: 9 of 9 (#1140). With that mod up to 2.3.2 there is no bar (#1138) |
+| 58 | By hand on patch 2.51: "hair", change an option, Esc, X, fast typing; favorites and minimized rows from 1.2.0 still there; a mirror and a ripperdoc | the user's verdict on `eafad77a`, 2027-01-01: "yes it's good let's release"; single points not named | `eafad77a` installed 2026-12-28 17:52, `64c73dc7` 2027-01-01 18:42 |
+| 59 | F and Enter typed with the pointer on NEXT: the page isn't finished, the letters stay in the bar | pass (#1138 patch 2.5, #1139 patch 2.31, zip `64c73dc7`) | Enter's click reached the page and was held back; F sent it none |
+| 60 | Controller's A on a color row while the bar is in use: the picker opens, and after it V can be turned | pass (#1138, #1139, zip `64c73dc7`) | Opened at the first press, Q turned V |

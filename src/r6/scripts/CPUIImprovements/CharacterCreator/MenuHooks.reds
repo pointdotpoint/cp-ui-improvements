@@ -56,6 +56,7 @@ public final func InitializeList() -> Void {
     }
     // The list was rebuilt; a grid left open would point at a stale option.
     this.CCUI_Close();
+    this.CCUI_UpdateSearch();
 }
 
 @wrapMethod(characterCreationBodyMorphMenu)
@@ -137,12 +138,12 @@ public func CCUI_Describe(option: wref<CharacterCustomizationOption>) -> String 
 }
 
 // While a grid is open, "back" closes it and confirm/randomize are swallowed
-// so a click can't finish character creation or reroll the preset. While its search box has
-// focus, keys only type (Esc leaves the box, see OptionGridOverlay.SwallowWhileTyping).
+// so a click can't finish character creation or reroll the preset. While its search box or the
+// bar above the list is in use, keys only type (Esc leaves the box, see CCUISearchFocus.Swallow).
 @wrapMethod(characterCreationBodyMorphMenu)
 protected cb func OnButtonRelease(evt: ref<inkPointerEvent>) -> Bool {
     if this.CCUI_IsOpen() && !evt.IsHandled() {
-        if this.m_ccuiOverlay.SwallowWhileTyping(evt) {
+        if this.m_ccuiOverlay.SearchFocus().Swallow(evt) {
             evt.Handle();
             return true;
         }
@@ -156,6 +157,9 @@ protected cb func OnButtonRelease(evt: ref<inkPointerEvent>) -> Bool {
             evt.Handle();
             return true;
         }
+    } else if IsDefined(this.m_ccuiSearch) && !evt.IsHandled() && this.m_ccuiSearch.Focus().Swallow(evt) {
+        evt.Handle();
+        return true;
     }
     return wrappedMethod(evt);
 }
@@ -195,6 +199,9 @@ public func CCUI_OpenFor(option: wref<CharacterCustomizationOption>, row: wref<c
     let key = CCUI_RowKeyOf(option.info);
     if this.m_ccuiOverlay.IsOpenFor(key) {
         return;
+    }
+    if IsDefined(this.m_ccuiSearch) {
+        this.m_ccuiSearch.Focus().Leave();
     }
     this.m_ccuiActive = option;
     this.m_ccuiActiveRow = row;
@@ -377,15 +384,4 @@ public func CCUI_Apply(index: Int32) {
     if IsDefined(this.m_ccuiOverlay) && IsDefined(this.m_ccuiActive) {
         this.m_ccuiOverlay.Refresh(this.m_ccuiActive);
     }
-}
-
-// Queued by the grid's search box when it loses focus without the player leaving it.
-public class CCUISearchRefocusEvent extends Event {}
-
-@addMethod(characterCreationBodyMorphMenu)
-protected cb func OnCCUISearchRefocus(evt: ref<CCUISearchRefocusEvent>) -> Bool {
-    if IsDefined(this.m_ccuiOverlay) {
-        this.m_ccuiOverlay.RestoreSearchFocus();
-    }
-    return true;
 }

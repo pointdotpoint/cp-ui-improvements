@@ -46,6 +46,7 @@ public class CCUIPadInput extends ScriptableService {
     private let m_menu: wref<characterCreationBodyMorphMenu>;
     private let m_registered: Bool;
     private let m_padSeen: Bool;
+    private let m_lastPress: EInputKey;
 
     public static func Get() -> ref<CCUIPadInput> {
         return GameInstance.GetScriptableServiceContainer()
@@ -65,12 +66,26 @@ public class CCUIPadInput extends ScriptableService {
         }
     }
 
+    // The last press was a key of the keyboard, not a mouse or controller button. Some keys (F,
+    // Enter) reach the menu as clicks, which look the same as the mouse's.
+    public static func LastPressIsKey() -> Bool {
+        let self = CCUIPadInput.Get();
+        if !IsDefined(self) || Equals(self.m_lastPress, EInputKey.IK_None) {
+            return false;
+        }
+        let name = EnumValueToString("EInputKey", Cast<Int64>(EnumInt(self.m_lastPress)));
+        return !StrBeginsWith(name, "IK_Pad") && StrFindFirst(name, "Mouse") < 0;
+    }
+
     private cb func OnKeyInput(event: ref<KeyInputEvent>) {
         if !IsDefined(this.m_menu) {
             return;
         }
         let key = event.GetKey();
         let action = event.GetAction();
+        if Equals(action, EInputAction.IACT_Press) {
+            this.m_lastPress = key;
+        }
         // A mouse press ends the pad's focus before its release clicks anything.
         if Equals(action, EInputAction.IACT_Press) && Equals(key, EInputKey.IK_LeftMouse) {
             this.m_menu.CCUI_PadMouse();
@@ -108,8 +123,12 @@ public func CCUI_SetHoveredRow(row: wref<characterCreationBodyMorphOption>, hove
 
 @addMethod(characterCreationBodyMorphMenu)
 public func CCUI_PadMouse() {
+    if IsDefined(this.m_ccuiSearch) {
+        this.m_ccuiSearch.Focus().MouseDown(true);
+    }
     if IsDefined(this.m_ccuiOverlay) {
         this.m_ccuiOverlay.PadStop();
+        this.m_ccuiOverlay.SearchFocus().MouseDown(false);
     }
 }
 

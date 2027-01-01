@@ -1,5 +1,18 @@
 # Changelog
 
+## Character Creator UI Improvements 1.3.0
+
+- New: a search bar above the options list. Type "hair" and only the rows with hair in their name stay; X, or an empty box, brings them all back.
+  - It finds rows by the name you see and by the game's internal name, so rows from other mods that only show "OFF" are found too. Internal names are English in every game language.
+  - Part of a word is enough, several words narrow it down ("hair col"), and upper case and accents don't matter.
+  - Everything on a filtered row works as before: the arrows, the grid, the color picker, minimizing.
+  - Esc, Enter or a click elsewhere leaves the bar and keeps the filter. While you type, the menu's own keys (F, R, Q / E, A / D) are held off.
+  - While you don't type, the bar runs no script.
+- Changed: while you type in a grid's search box, Q and E no longer turn V.
+- Fixed: Enter now leaves a grid's search box also while the pointer is on it.
+- Favorites and minimized rows saved with earlier versions are kept.
+- Tested on game patch 2.51 (redscript 0.5.32, Codeware 1.23.0), 2.5 (Codeware 1.21.4) and 2.31 (redscript 0.5.31, Codeware 1.20.5).
+
 ## Character Creator UI Improvements 1.2.0
 
 - New: every row you step through with ◁ ▷ now has the grid, not just nine of them. That adds eyes, eyebrows, beard, lip and cheek makeup, blemishes, skin type, facial scars, teeth, nails, body tattoos, body scars and the other body rows. Favorites, search and paging work on them the same way.

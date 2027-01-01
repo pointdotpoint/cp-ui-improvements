@@ -1,7 +1,7 @@
-"""Test for Esc with a grid open (OptionGridOverlay.reds: the OnRelease handlers, OnSearchKey,
-SwallowWhileTyping, BlurSearch; MenuHooks.reds: OnButtonRelease).
+"""Test for Esc with a grid open (OptionGridOverlay.reds: the OnRelease handlers; SearchFocus.reds:
+OnKey, Swallow, Leave; MenuHooks.reds: OnButtonRelease).
 
-One Esc press reaches the mod as several events: the raw key (OnSearchKey, only while the box
+One Esc press reaches the mod as several events: the raw key (OnKey, only while the box
 has the focus) and one release event per action Esc is mapped to in the creator (UI_Cancel,
 cancel, close_popup, ..., and back, once). Each release event goes to the widget under the pointer
 first; if that doesn't handle it, the menu gets it. The order isn't ours to rely on, so every
@@ -36,7 +36,7 @@ class Grid:
         lost = self.focused and not value
         self.focused = value
         if lost and self.keep and self.open:
-            self.queued = True              # OnSearchFocusLost
+            self.queued = True              # OnFocusLost
 
     def blur_search(self):
         self.keep = False
@@ -48,11 +48,11 @@ class Grid:
         self.focused = True
         return True
 
-    def raw_escape(self):                   # OnSearchKey
+    def raw_escape(self):                   # OnKey
         if self.focused and self.mutation == "old_key":
             self.blur_search()
 
-    def swallow(self, action):              # SwallowWhileTyping
+    def swallow(self, action):              # Swallow
         if not self.typing:
             return False
         if action == "back":
@@ -144,16 +144,17 @@ MUTATIONS = ["old_key", "old_tile", "old_star", "old_button", "old_backdrop",
 def sources_agree():
     """Every OnRelease handler in the .reds that handles all its events lets "back" through first."""
     import pathlib, re
-    src = (pathlib.Path(__file__).resolve().parent.parent
-           / "src/r6/scripts/CPUIImprovements/CharacterCreator/OptionGridOverlay.reds").read_text()
+    folder = pathlib.Path(__file__).resolve().parent.parent / "src/r6/scripts/CPUIImprovements/CharacterCreator"
+    src = (folder / "OptionGridOverlay.reds").read_text(encoding="utf-8")
+    focus = (folder / "SearchFocus.reds").read_text(encoding="utf-8")
     bad = []
     for m in re.finditer(r"protected cb func (On\w*Release)\(e: ref<inkPointerEvent>\) -> Bool \{\n(.*?)\n    \}", src, re.S):
         name, body = m.groups()
-        if name != "OnSearchBoxRelease" and not body.lstrip().startswith("if CCUI_IsBack(e) {"):
+        if name != "OnSearchBoxRelease" and not body.lstrip().startswith("if CCUI_IsBack(e) || CCUI_IsHeldBack(e) {"):
             bad.append(name)
-    key = re.search(r"func OnSearchKey\(.*?\n    \}", src, re.S).group(0)
+    key = re.search(r"func OnKey\(.*?\n    \}", focus, re.S).group(0)
     if "IK_Escape" in re.sub(r"//.*", "", key):
-        bad.append("OnSearchKey acts on Esc")
+        bad.append("OnKey acts on Esc")
     return bad
 
 if __name__ == "__main__":

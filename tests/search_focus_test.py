@@ -1,5 +1,5 @@
-"""Test for the search box keeping its focus (OptionGridOverlay.reds: FocusSearch, BlurSearch,
-OnSearchFocusLost, RestoreSearchFocus, SwallowWhileTyping; CCUI_KeepsSearchFocus).
+"""Test for a search box keeping its focus (SearchFocus.reds: Enter, Leave, OnFocusLost, Restore,
+Swallow, CCUI_KeepsSearchFocus), the grids' box and the bar above the options list.
 
 A Python model of the box and the menu's focus. Something outside the mod may clear the focus
 at any time (another mod does it shortly after every mouse release). The rules checked, over
@@ -26,8 +26,8 @@ class Box:
         self.open = True
         self.focused = False        # the menu's focus is on the box
         self.typing = False         # m_typing
-        self.keep = False           # m_keepSearchFocus
-        self.queued = False         # a CCUISearchRefocusEvent waits for the next frame
+        self.keep = False           # m_keep
+        self.queued = False         # a CCUISearchFocusEvent waits for the next frame
         self.text = ""
         self.menu_keys = 0          # letters the menu acted on
 
@@ -61,7 +61,7 @@ class Box:
         self.focused = True
         return True
 
-    def swallow_key(self):          # SwallowWhileTyping for a letter; True = menu must not act
+    def swallow_key(self):          # Swallow for a letter; True = menu must not act
         if not self.typing:
             return False
         if not self.focused:

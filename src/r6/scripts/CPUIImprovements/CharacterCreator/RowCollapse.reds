@@ -175,7 +175,7 @@ public class OptionRowCollapser extends IScriptable {
     }
 
     protected cb func OnToggleRelease(e: ref<inkPointerEvent>) -> Bool {
-        if e.IsAction(n"click") {
+        if e.IsAction(n"click") && !CCUI_IsHeldBack(e) {
             this.Apply(!this.m_collapsed);
             let store = RowLayoutStore.Get();
             if IsDefined(store) {

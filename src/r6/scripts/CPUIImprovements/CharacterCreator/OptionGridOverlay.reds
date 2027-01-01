@@ -84,14 +84,8 @@ public class OptionGridOverlay extends inkCustomController {
     private let m_searchInput: ref<HubTextInput>;
     private let m_clearBtn: wref<inkCanvas>;
     private let m_settingSearchText: Bool;
-    // Set when the box takes focus; the menu holds its own keys off while it's set (see
-    // SwallowWhileTyping). Cleared one event late on Esc, so the Esc that leaves the box
-    // doesn't also close the grid.
-    private let m_typing: Bool;
-    // The player put the focus in the search box and hasn't left it (Esc, Enter, a click
-    // elsewhere, closing the grid). If the box loses focus while this is set, something else
-    // took it (another mod clearing the menu's focus) and the box takes it back.
-    private let m_keepSearchFocus: Bool;
+    // Whether the player is in the box; holds the menu's keys off meanwhile (SearchFocus.reds).
+    private let m_searchFocus: ref<CCUISearchFocus>;
 
     // Controller: a tile has the pad's focus (drawn as hovered), by its place on the page.
     // See PadStart / PadMove.
@@ -200,7 +194,7 @@ public class OptionGridOverlay extends inkCustomController {
         info.Reparent(header);
 
         // Always-visible search box (Codeware's text input). While it has focus, the menu's own
-        // keys are held off (SwallowWhileTyping), so letters only type.
+        // keys are held off (SearchFocus.reds), so letters only type.
         let search = new inkHorizontalPanel();
         search.SetAnchor(inkEAnchor.CenterRight);
         search.SetAnchorPoint(Vector2(1.0, 0.5));
@@ -216,8 +210,7 @@ public class OptionGridOverlay extends inkCustomController {
         searchRoot.SetHeight(76.0);
         searchInput.RegisterToCallback(n"OnInput", this, n"OnSearchInput");
         searchRoot.RegisterToCallback(n"OnRelease", this, n"OnSearchBoxRelease");
-        searchRoot.RegisterToCallback(n"OnInputKey", this, n"OnSearchKey");
-        searchRoot.RegisterToCallback(n"OnFocusLost", this, n"OnSearchFocusLost");
+        this.m_searchFocus = CCUISearchFocus.Create(this.m_menu, searchInput, root);
         // X clears the search; hidden without one, keeping its place so the box doesn't move.
         let clearBtn = this.MakeButton(n"btn_clear", "X", n"OnClearSearchRelease", 76.0);
         clearBtn.SetMargin(inkMargin(16.0, 0.0, 0.0, 0.0));
@@ -351,8 +344,7 @@ public class OptionGridOverlay extends inkCustomController {
     }
 
     public func Close() {
-        this.BlurSearch();
-        this.m_typing = false;
+        this.m_searchFocus.Leave();
         this.PadStop();
         this.GetRootWidget().SetVisible(false);
         this.m_hovered = -1;
@@ -440,82 +432,9 @@ public class OptionGridOverlay extends inkCustomController {
 
     // ---- search ----
 
-    public func IsSearchFocused() -> Bool {
-        return IsDefined(this.m_searchInput) && this.m_searchInput.IsFocused();
-    }
+    public func SearchFocus() -> ref<CCUISearchFocus> = this.m_searchFocus
 
-    public func FocusSearch() {
-        if IsDefined(this.m_searchInput) && !this.m_searchInput.IsFocused() && IsDefined(this.m_menu) {
-            this.m_menu.RequestSetFocus(this.m_searchInput.GetRootWidget());
-        }
-        this.m_typing = true;
-        this.m_keepSearchFocus = true;
-        this.PadStop();
-    }
-
-    // The player leaves the box.
-    public func BlurSearch() {
-        // Also when the box was about to take a lost focus back (RestoreSearchFocus).
-        let leaving = this.m_keepSearchFocus || this.IsSearchFocused();
-        this.m_keepSearchFocus = false;
-        if leaving && IsDefined(this.m_menu) {
-            this.m_menu.RequestSetFocus(null);
-        }
-    }
-
-    // The box lost focus. If the player didn't leave it, take the focus back on the next
-    // frame (the menu queues it: asking from inside the focus change itself is too early).
-    protected cb func OnSearchFocusLost(e: ref<inkEvent>) -> Bool {
-        if CCUI_KeepsSearchFocus(this.m_keepSearchFocus, this.IsOpen()) && IsDefined(this.m_menu) {
-            this.m_menu.QueueEvent(new CCUISearchRefocusEvent());
-        }
-        return false;
-    }
-
-    // From the menu, a frame after the box lost focus; also from a key that found it lost.
-    public func RestoreSearchFocus() -> Bool {
-        if !CCUI_KeepsSearchFocus(this.m_keepSearchFocus, this.IsOpen()) || !IsDefined(this.m_searchInput)
-            || !IsDefined(this.m_menu) {
-            return false;
-        }
-        if !this.m_searchInput.IsFocused() {
-            this.m_menu.RequestSetFocus(this.m_searchInput.GetRootWidget());
-        }
-        return true;
-    }
-
-    // From the menu's OnButtonRelease while the grid is open: true when the event is keyboard
-    // input for the box, which the menu must not act on (letters, Esc). A click outside the box
-    // leaves it and then works as usual.
-    public func SwallowWhileTyping(evt: ref<inkPointerEvent>) -> Bool {
-        if !this.m_typing {
-            return false;
-        }
-        if evt.IsAction(n"click") {
-            if !CCUI_IsInside(evt.GetTarget(), this.m_searchInput.GetRootWidget()) {
-                this.BlurSearch();
-                this.m_typing = false;
-            }
-            return false;
-        }
-        if evt.IsAction(n"back") {
-            // Esc leaves the box (and keeps the filter); it doesn't close the grid.
-            CCUI_Log("back: left the search box");
-            this.BlurSearch();
-            this.m_typing = false;
-            return true;
-        }
-        if !this.IsSearchFocused() {
-            // The box lost focus some other way. If the player never left it, take the focus
-            // back and keep this key from the menu (R would randomize, F confirm).
-            if this.RestoreSearchFocus() {
-                return true;
-            }
-            this.m_typing = false;
-            return false;
-        }
-        return true;
-    }
+    public func IsSearchFocused() -> Bool = this.m_searchFocus.IsFocused()
 
     // Sets the box's text without filtering again from its change callback.
     private func SetSearchText(text: String) {
@@ -1002,7 +921,7 @@ public class OptionGridOverlay extends inkCustomController {
     // closes the grid or leaves the search box with it, wherever the pointer is.
 
     protected cb func OnTileRelease(e: ref<inkPointerEvent>) -> Bool {
-        if CCUI_IsBack(e) {
+        if CCUI_IsBack(e) || CCUI_IsHeldBack(e) {
             return false;
         }
         if Equals(e.GetTarget().GetName(), n"star") {
@@ -1021,7 +940,7 @@ public class OptionGridOverlay extends inkCustomController {
     }
 
     protected cb func OnStarRelease(e: ref<inkPointerEvent>) -> Bool {
-        if CCUI_IsBack(e) {
+        if CCUI_IsBack(e) || CCUI_IsHeldBack(e) {
             return false;
         }
         if e.IsAction(n"click") && !this.m_padActive {
@@ -1032,7 +951,7 @@ public class OptionGridOverlay extends inkCustomController {
     }
 
     protected cb func OnFavCurrentRelease(e: ref<inkPointerEvent>) -> Bool {
-        if CCUI_IsBack(e) {
+        if CCUI_IsBack(e) || CCUI_IsHeldBack(e) {
             return false;
         }
         if e.IsAction(n"click") {
@@ -1105,7 +1024,7 @@ public class OptionGridOverlay extends inkCustomController {
     }
 
     protected cb func OnPrevRelease(e: ref<inkPointerEvent>) -> Bool {
-        if CCUI_IsBack(e) {
+        if CCUI_IsBack(e) || CCUI_IsHeldBack(e) {
             return false;
         }
         if e.IsAction(n"click") {
@@ -1116,7 +1035,7 @@ public class OptionGridOverlay extends inkCustomController {
     }
 
     protected cb func OnNextRelease(e: ref<inkPointerEvent>) -> Bool {
-        if CCUI_IsBack(e) {
+        if CCUI_IsBack(e) || CCUI_IsHeldBack(e) {
             return false;
         }
         if e.IsAction(n"click") {
@@ -1127,7 +1046,7 @@ public class OptionGridOverlay extends inkCustomController {
     }
 
     protected cb func OnPageNumberRelease(e: ref<inkPointerEvent>) -> Bool {
-        if CCUI_IsBack(e) {
+        if CCUI_IsBack(e) || CCUI_IsHeldBack(e) {
             return false;
         }
         if e.IsAction(n"click") {
@@ -1141,7 +1060,7 @@ public class OptionGridOverlay extends inkCustomController {
     }
 
     protected cb func OnCloseRelease(e: ref<inkPointerEvent>) -> Bool {
-        if CCUI_IsBack(e) {
+        if CCUI_IsBack(e) || CCUI_IsHeldBack(e) {
             return false;
         }
         if e.IsAction(n"click") && IsDefined(this.m_menu) {
@@ -1152,7 +1071,7 @@ public class OptionGridOverlay extends inkCustomController {
     }
 
     protected cb func OnBackdropRelease(e: ref<inkPointerEvent>) -> Bool {
-        if CCUI_IsBack(e) {
+        if CCUI_IsBack(e) || CCUI_IsHeldBack(e) {
             return false;
         }
         e.Handle();
@@ -1162,7 +1081,8 @@ public class OptionGridOverlay extends inkCustomController {
     // A click on the box gives it focus.
     protected cb func OnSearchBoxRelease(e: ref<inkPointerEvent>) -> Bool {
         if e.IsAction(n"click") {
-            this.FocusSearch();
+            this.m_searchFocus.Enter();
+            this.PadStop();
             e.Handle();
             return true;
         }
@@ -1181,28 +1101,17 @@ public class OptionGridOverlay extends inkCustomController {
         return true;
     }
 
-    // Enter leaves the box (the filter stays). Esc isn't handled here: its "back" does it in
-    // SwallowWhileTyping. One Esc press also sends other actions (UI_Cancel, cancel, ...), and
-    // leaving on the raw key let the first of them end the typing state, so the "back" after it
-    // closed the grid too (up to 1.1.1).
-    protected cb func OnSearchKey(event: ref<inkKeyInputEvent>) -> Bool {
-        if Equals(event.GetAction(), EInputAction.IACT_Release) {
-            let key = event.GetKey();
-            if Equals(key, EInputKey.IK_Enter) {
-                this.BlurSearch();
-                this.m_typing = false;
-            }
-        }
-        return false;
-    }
-
     protected cb func OnClearSearchRelease(e: ref<inkPointerEvent>) -> Bool {
-        if CCUI_IsBack(e) {
+        if CCUI_IsBack(e) || CCUI_IsHeldBack(e) {
             return false;
         }
         if e.IsAction(n"click") {
             this.SetSearchText("");
             this.SetSearch("");
+            // Its button press let go of V's preview; the player is still in the box.
+            if this.m_searchFocus.IsTyping() {
+                this.m_searchFocus.Enter();
+            }
         }
         e.Handle();
         return true;
@@ -1237,10 +1146,4 @@ public func CCUI_Trim(text: String) -> String {
         end -= 1;
     }
     return StrMid(text, start, end - start);
-}
-
-// Whether the search box takes the focus back after losing it: only while the player is still
-// in it (keep) and the grid is open.
-public func CCUI_KeepsSearchFocus(keep: Bool, open: Bool) -> Bool {
-    return keep && open;
 }
